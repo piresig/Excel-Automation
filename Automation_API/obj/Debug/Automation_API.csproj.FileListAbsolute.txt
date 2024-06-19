@@ -1,0 +1,347 @@
+C:\Users\renan.pereira\Desktop\Elec_Dev\Execel_Automation_API\Automation_API\bin\Debug\Automation_API.dll
+C:\Users\renan.pereira\Desktop\Elec_Dev\Execel_Automation_API\Automation_API\bin\Debug\Automation_API.pdb
+C:\Users\renan.pereira\Desktop\Elec_Dev\Execel_Automation_API\Automation_API\obj\Debug\Automation_API.csproj.AssemblyReference.cache
+C:\Users\renan.pereira\Desktop\Elec_Dev\Execel_Automation_API\Automation_API\obj\Debug\Interop.EwAPI.dll
+C:\Users\renan.pereira\Desktop\Elec_Dev\Execel_Automation_API\Automation_API\obj\Debug\Automation_API.csproj.ResolveComReference.cache
+C:\Users\renan.pereira\Desktop\Elec_Dev\Execel_Automation_API\Automation_API\obj\Debug\Automation_API.csproj.CoreCompileInputs.cache
+C:\Users\renan.pereira\Desktop\Elec_Dev\Execel_Automation_API\Automation_API\obj\Debug\Automation_API.dll
+C:\Users\renan.pereira\Desktop\Elec_Dev\Execel_Automation_API\Automation_API\obj\Debug\Automation_API.pdb
+C:\Users\renan.pereira\Desktop\Elec_Dev\Execel_Automation_API\Automation_API\bin\Debug\Automation_API.tlb
+C:\Users\renan.pereira\Desktop\Elec_Dev\Execel_Automation_API\Automation_API\obj\Debug\Automation_API.Comandos.Frm_Start.resources
+C:\Users\renan.pereira\Desktop\Elec_Dev\Execel_Automation_API\Automation_API\obj\Debug\Automation_API.csproj.GenerateResource.cache
+C:\Users\renan.pereira\Desktop\Elec_Dev\Execel_Automation_API\Automation_API\obj\Debug\Automation_API.Properties.Resources.resources
+C:\Users\renan.pereira\Desktop\Elec_Dev\Execel_Automation_API\Automation_API\obj\Debug\Automation_API.Comandos.Frm_Temp.resources
+C:\Users\renan.pereira\Desktop\Elec_Dev\Execel_Automation_API\Automation_API\bin\Debug\Automation_API.dll.config
+C:\Users\renan.pereira\Desktop\Elec_Dev\Execel_Automation_API\Automation_API\bin\Debug\ClosedXML.dll
+C:\Users\renan.pereira\Desktop\Elec_Dev\Execel_Automation_API\Automation_API\bin\Debug\DocumentFormat.OpenXml.dll
+C:\Users\renan.pereira\Desktop\Elec_Dev\Execel_Automation_API\Automation_API\bin\Debug\ExcelNumberFormat.dll
+C:\Users\renan.pereira\Desktop\Elec_Dev\Execel_Automation_API\Automation_API\bin\Debug\Irony.dll
+C:\Users\renan.pereira\Desktop\Elec_Dev\Execel_Automation_API\Automation_API\bin\Debug\SixLabors.Fonts.dll
+C:\Users\renan.pereira\Desktop\Elec_Dev\Execel_Automation_API\Automation_API\bin\Debug\System.Buffers.dll
+C:\Users\renan.pereira\Desktop\Elec_Dev\Execel_Automation_API\Automation_API\bin\Debug\System.IO.Packaging.dll
+C:\Users\renan.pereira\Desktop\Elec_Dev\Execel_Automation_API\Automation_API\bin\Debug\System.Memory.dll
+C:\Users\renan.pereira\Desktop\Elec_Dev\Execel_Automation_API\Automation_API\bin\Debug\System.Numerics.Vectors.dll
+C:\Users\renan.pereira\Desktop\Elec_Dev\Execel_Automation_API\Automation_API\bin\Debug\System.Runtime.CompilerServices.Unsafe.dll
+C:\Users\renan.pereira\Desktop\Elec_Dev\Execel_Automation_API\Automation_API\bin\Debug\XLParser.dll
+C:\Users\renan.pereira\Desktop\Elec_Dev\Execel_Automation_API\Automation_API\bin\Debug\ClosedXML.xml
+C:\Users\renan.pereira\Desktop\Elec_Dev\Execel_Automation_API\Automation_API\bin\Debug\DocumentFormat.OpenXml.xml
+C:\Users\renan.pereira\Desktop\Elec_Dev\Execel_Automation_API\Automation_API\bin\Debug\ExcelNumberFormat.xml
+C:\Users\renan.pereira\Desktop\Elec_Dev\Execel_Automation_API\Automation_API\bin\Debug\SixLabors.Fonts.xml
+C:\Users\renan.pereira\Desktop\Elec_Dev\Execel_Automation_API\Automation_API\bin\Debug\System.Buffers.xml
+C:\Users\renan.pereira\Desktop\Elec_Dev\Execel_Automation_API\Automation_API\bin\Debug\System.IO.Packaging.xml
+C:\Users\renan.pereira\Desktop\Elec_Dev\Execel_Automation_API\Automation_API\bin\Debug\System.Memory.xml
+C:\Users\renan.pereira\Desktop\Elec_Dev\Execel_Automation_API\Automation_API\bin\Debug\System.Numerics.Vectors.xml
+C:\Users\renan.pereira\Desktop\Elec_Dev\Execel_Automation_API\Automation_API\bin\Debug\System.Runtime.CompilerServices.Unsafe.xml
+C:\Users\renan.pereira\Desktop\Elec_Dev\Execel_Automation_API\Automation_API\obj\Debug\Automation_API.csproj.CopyComplete
+C:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\Elec_Dev\Execel_Automation_API\Automation_API\bin\Debug\Automation_API.dll.config
+C:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\Elec_Dev\Execel_Automation_API\Automation_API\bin\Debug\Automation_API.dll
+C:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\Elec_Dev\Execel_Automation_API\Automation_API\bin\Debug\Automation_API.pdb
+C:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\Elec_Dev\Execel_Automation_API\Automation_API\bin\Debug\ClosedXML.dll
+C:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\Elec_Dev\Execel_Automation_API\Automation_API\bin\Debug\DocumentFormat.OpenXml.dll
+C:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\Elec_Dev\Execel_Automation_API\Automation_API\bin\Debug\ExcelNumberFormat.dll
+C:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\Elec_Dev\Execel_Automation_API\Automation_API\bin\Debug\Irony.dll
+C:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\Elec_Dev\Execel_Automation_API\Automation_API\bin\Debug\SixLabors.Fonts.dll
+C:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\Elec_Dev\Execel_Automation_API\Automation_API\bin\Debug\System.Buffers.dll
+C:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\Elec_Dev\Execel_Automation_API\Automation_API\bin\Debug\System.IO.Packaging.dll
+C:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\Elec_Dev\Execel_Automation_API\Automation_API\bin\Debug\System.Memory.dll
+C:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\Elec_Dev\Execel_Automation_API\Automation_API\bin\Debug\System.Numerics.Vectors.dll
+C:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\Elec_Dev\Execel_Automation_API\Automation_API\bin\Debug\System.Runtime.CompilerServices.Unsafe.dll
+C:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\Elec_Dev\Execel_Automation_API\Automation_API\bin\Debug\XLParser.dll
+C:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\Elec_Dev\Execel_Automation_API\Automation_API\bin\Debug\ClosedXML.xml
+C:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\Elec_Dev\Execel_Automation_API\Automation_API\bin\Debug\DocumentFormat.OpenXml.xml
+C:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\Elec_Dev\Execel_Automation_API\Automation_API\bin\Debug\ExcelNumberFormat.xml
+C:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\Elec_Dev\Execel_Automation_API\Automation_API\bin\Debug\SixLabors.Fonts.xml
+C:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\Elec_Dev\Execel_Automation_API\Automation_API\bin\Debug\System.Buffers.xml
+C:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\Elec_Dev\Execel_Automation_API\Automation_API\bin\Debug\System.IO.Packaging.xml
+C:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\Elec_Dev\Execel_Automation_API\Automation_API\bin\Debug\System.Memory.xml
+C:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\Elec_Dev\Execel_Automation_API\Automation_API\bin\Debug\System.Numerics.Vectors.xml
+C:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\Elec_Dev\Execel_Automation_API\Automation_API\bin\Debug\System.Runtime.CompilerServices.Unsafe.xml
+C:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\Elec_Dev\Execel_Automation_API\Automation_API\obj\Debug\Automation_API.csproj.AssemblyReference.cache
+C:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\Elec_Dev\Execel_Automation_API\Automation_API\obj\Debug\Interop.EwAPI.dll
+C:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\Elec_Dev\Execel_Automation_API\Automation_API\obj\Debug\Automation_API.csproj.ResolveComReference.cache
+C:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\Elec_Dev\Execel_Automation_API\Automation_API\obj\Debug\Automation_API.Comandos.Frm_Start.resources
+C:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\Elec_Dev\Execel_Automation_API\Automation_API\obj\Debug\Automation_API.Comandos.Frm_Temp.resources
+C:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\Elec_Dev\Execel_Automation_API\Automation_API\obj\Debug\Automation_API.Properties.Resources.resources
+C:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\Elec_Dev\Execel_Automation_API\Automation_API\obj\Debug\Automation_API.csproj.GenerateResource.cache
+C:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\Elec_Dev\Execel_Automation_API\Automation_API\obj\Debug\Automation_API.csproj.CoreCompileInputs.cache
+C:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\Elec_Dev\Execel_Automation_API\Automation_API\obj\Debug\Automation_API.csproj.CopyComplete
+C:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\Elec_Dev\Execel_Automation_API\Automation_API\obj\Debug\Automation_API.dll
+C:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\Elec_Dev\Execel_Automation_API\Automation_API\obj\Debug\Automation_API.pdb
+C:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\Elec_Dev\Execel_Automation_API\Automation_API\bin\Debug\Automation_API.tlb
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\Elec_Dev\Execel_Automation_API\Automation_API\bin\Debug\Automation_API.dll.config
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\Elec_Dev\Execel_Automation_API\Automation_API\bin\Debug\Automation_API.dll
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\Elec_Dev\Execel_Automation_API\Automation_API\bin\Debug\Automation_API.pdb
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\Elec_Dev\Execel_Automation_API\Automation_API\bin\Debug\ClosedXML.dll
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\Elec_Dev\Execel_Automation_API\Automation_API\bin\Debug\DocumentFormat.OpenXml.dll
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\Elec_Dev\Execel_Automation_API\Automation_API\bin\Debug\ExcelNumberFormat.dll
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\Elec_Dev\Execel_Automation_API\Automation_API\bin\Debug\Irony.dll
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\Elec_Dev\Execel_Automation_API\Automation_API\bin\Debug\SixLabors.Fonts.dll
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\Elec_Dev\Execel_Automation_API\Automation_API\bin\Debug\System.Buffers.dll
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\Elec_Dev\Execel_Automation_API\Automation_API\bin\Debug\System.IO.Packaging.dll
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\Elec_Dev\Execel_Automation_API\Automation_API\bin\Debug\System.Memory.dll
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\Elec_Dev\Execel_Automation_API\Automation_API\bin\Debug\System.Numerics.Vectors.dll
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\Elec_Dev\Execel_Automation_API\Automation_API\bin\Debug\System.Runtime.CompilerServices.Unsafe.dll
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\Elec_Dev\Execel_Automation_API\Automation_API\bin\Debug\XLParser.dll
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\Elec_Dev\Execel_Automation_API\Automation_API\bin\Debug\ClosedXML.xml
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\Elec_Dev\Execel_Automation_API\Automation_API\bin\Debug\DocumentFormat.OpenXml.xml
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\Elec_Dev\Execel_Automation_API\Automation_API\bin\Debug\ExcelNumberFormat.xml
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\Elec_Dev\Execel_Automation_API\Automation_API\bin\Debug\SixLabors.Fonts.xml
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\Elec_Dev\Execel_Automation_API\Automation_API\bin\Debug\System.Buffers.xml
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\Elec_Dev\Execel_Automation_API\Automation_API\bin\Debug\System.IO.Packaging.xml
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\Elec_Dev\Execel_Automation_API\Automation_API\bin\Debug\System.Memory.xml
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\Elec_Dev\Execel_Automation_API\Automation_API\bin\Debug\System.Numerics.Vectors.xml
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\Elec_Dev\Execel_Automation_API\Automation_API\bin\Debug\System.Runtime.CompilerServices.Unsafe.xml
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\Elec_Dev\Execel_Automation_API\Automation_API\obj\Debug\Automation_API.csproj.AssemblyReference.cache
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\Elec_Dev\Execel_Automation_API\Automation_API\obj\Debug\Interop.EwAPI.dll
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\Elec_Dev\Execel_Automation_API\Automation_API\obj\Debug\Automation_API.csproj.ResolveComReference.cache
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\Elec_Dev\Execel_Automation_API\Automation_API\obj\Debug\Automation_API.Comandos.Frm_Start.resources
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\Elec_Dev\Execel_Automation_API\Automation_API\obj\Debug\Automation_API.Comandos.Frm_Temp.resources
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\Elec_Dev\Execel_Automation_API\Automation_API\obj\Debug\Automation_API.Properties.Resources.resources
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\Elec_Dev\Execel_Automation_API\Automation_API\obj\Debug\Automation_API.csproj.GenerateResource.cache
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\Elec_Dev\Execel_Automation_API\Automation_API\obj\Debug\Automation_API.csproj.CoreCompileInputs.cache
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\Elec_Dev\Execel_Automation_API\Automation_API\obj\Debug\Automati.C60C314E.Up2Date
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\Elec_Dev\Execel_Automation_API\Automation_API\obj\Debug\Automation_API.dll
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\Elec_Dev\Execel_Automation_API\Automation_API\obj\Debug\Automation_API.pdb
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\Elec_Dev\Execel_Automation_API\Automation_API\bin\Debug\Automation_API.tlb
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\Elec_Dev\Execel_Automation_API\Automation_API\obj\Debug\Automation_API.Comandos.Frm_MenuExcel.resources
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\Elec_Dev\Execel_Automation_API\Automation_API\obj\Debug\Automation_API.Comandos.Frm_ConfigMacro.resources
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\Elec_Dev\Execel_Automation_API\Automation_API\bin\Debug\OfficeOpenXml.Core.ExcelPackage.dll
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\Elec_Dev\Execel_Automation_API\Automation_API\bin\Debug\OfficeOpenXml.Core.ExcelPackage.pdb
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\Elec_Dev\Execel_Automation_API\Automation_API\bin\Debug\Spire.Common.dll
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\Elec_Dev\Execel_Automation_API\Automation_API\bin\Debug\Spire.License.dll
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\Elec_Dev\Execel_Automation_API\Automation_API\bin\Debug\Spire.Pdf.dll
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\Elec_Dev\Execel_Automation_API\Automation_API\bin\Debug\Spire.XLS.dll
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\Elec_Dev\Execel_Automation_API\Automation_API\bin\Debug\Microsoft.mshtml.dll
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\_SWE_SKA\Projeto Automation\exel-automation\Automation_API\bin\Debug\Automation_API.dll.config
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\_SWE_SKA\Projeto Automation\exel-automation\Automation_API\bin\Debug\Automation_API.dll
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\_SWE_SKA\Projeto Automation\exel-automation\Automation_API\bin\Debug\Automation_API.pdb
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\_SWE_SKA\Projeto Automation\exel-automation\Automation_API\bin\Debug\ClosedXML.dll
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\_SWE_SKA\Projeto Automation\exel-automation\Automation_API\bin\Debug\DocumentFormat.OpenXml.dll
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\_SWE_SKA\Projeto Automation\exel-automation\Automation_API\bin\Debug\ExcelNumberFormat.dll
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\_SWE_SKA\Projeto Automation\exel-automation\Automation_API\bin\Debug\Irony.dll
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\_SWE_SKA\Projeto Automation\exel-automation\Automation_API\bin\Debug\OfficeOpenXml.Core.ExcelPackage.dll
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\_SWE_SKA\Projeto Automation\exel-automation\Automation_API\bin\Debug\SixLabors.Fonts.dll
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\_SWE_SKA\Projeto Automation\exel-automation\Automation_API\bin\Debug\Spire.Common.dll
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\_SWE_SKA\Projeto Automation\exel-automation\Automation_API\bin\Debug\Spire.License.dll
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\_SWE_SKA\Projeto Automation\exel-automation\Automation_API\bin\Debug\Spire.Pdf.dll
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\_SWE_SKA\Projeto Automation\exel-automation\Automation_API\bin\Debug\Spire.XLS.dll
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\_SWE_SKA\Projeto Automation\exel-automation\Automation_API\bin\Debug\System.Buffers.dll
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\_SWE_SKA\Projeto Automation\exel-automation\Automation_API\bin\Debug\System.IO.Packaging.dll
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\_SWE_SKA\Projeto Automation\exel-automation\Automation_API\bin\Debug\System.Memory.dll
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\_SWE_SKA\Projeto Automation\exel-automation\Automation_API\bin\Debug\System.Numerics.Vectors.dll
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\_SWE_SKA\Projeto Automation\exel-automation\Automation_API\bin\Debug\System.Runtime.CompilerServices.Unsafe.dll
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\_SWE_SKA\Projeto Automation\exel-automation\Automation_API\bin\Debug\XLParser.dll
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\_SWE_SKA\Projeto Automation\exel-automation\Automation_API\bin\Debug\Microsoft.mshtml.dll
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\_SWE_SKA\Projeto Automation\exel-automation\Automation_API\bin\Debug\ClosedXML.xml
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\_SWE_SKA\Projeto Automation\exel-automation\Automation_API\bin\Debug\DocumentFormat.OpenXml.xml
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\_SWE_SKA\Projeto Automation\exel-automation\Automation_API\bin\Debug\ExcelNumberFormat.xml
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\_SWE_SKA\Projeto Automation\exel-automation\Automation_API\bin\Debug\OfficeOpenXml.Core.ExcelPackage.pdb
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\_SWE_SKA\Projeto Automation\exel-automation\Automation_API\bin\Debug\SixLabors.Fonts.xml
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\_SWE_SKA\Projeto Automation\exel-automation\Automation_API\bin\Debug\System.Buffers.xml
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\_SWE_SKA\Projeto Automation\exel-automation\Automation_API\bin\Debug\System.IO.Packaging.xml
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\_SWE_SKA\Projeto Automation\exel-automation\Automation_API\bin\Debug\System.Memory.xml
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\_SWE_SKA\Projeto Automation\exel-automation\Automation_API\bin\Debug\System.Numerics.Vectors.xml
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\_SWE_SKA\Projeto Automation\exel-automation\Automation_API\bin\Debug\System.Runtime.CompilerServices.Unsafe.xml
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\_SWE_SKA\Projeto Automation\exel-automation\Automation_API\obj\Debug\Automation_API.csproj.AssemblyReference.cache
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\_SWE_SKA\Projeto Automation\exel-automation\Automation_API\obj\Debug\Interop.EwAPI.dll
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\_SWE_SKA\Projeto Automation\exel-automation\Automation_API\obj\Debug\Automation_API.csproj.ResolveComReference.cache
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\_SWE_SKA\Projeto Automation\exel-automation\Automation_API\obj\Debug\Automation_API.Comandos.Frm_ConfigMacro.resources
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\_SWE_SKA\Projeto Automation\exel-automation\Automation_API\obj\Debug\Automation_API.Comandos.Frm_MenuExcel.resources
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\_SWE_SKA\Projeto Automation\exel-automation\Automation_API\obj\Debug\Automation_API.Comandos.Frm_Start.resources
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\_SWE_SKA\Projeto Automation\exel-automation\Automation_API\obj\Debug\Automation_API.Comandos.Frm_Temp.resources
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\_SWE_SKA\Projeto Automation\exel-automation\Automation_API\obj\Debug\Automation_API.Properties.Resources.resources
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\_SWE_SKA\Projeto Automation\exel-automation\Automation_API\obj\Debug\Automation_API.csproj.GenerateResource.cache
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\_SWE_SKA\Projeto Automation\exel-automation\Automation_API\obj\Debug\Automation_API.csproj.CoreCompileInputs.cache
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\_SWE_SKA\Projeto Automation\exel-automation\Automation_API\obj\Debug\Automati.C60C314E.Up2Date
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\_SWE_SKA\Projeto Automation\exel-automation\Automation_API\obj\Debug\Automation_API.dll
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\_SWE_SKA\Projeto Automation\exel-automation\Automation_API\obj\Debug\Automation_API.pdb
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\_SWE_SKA\Projeto Automation\exel-automation\Automation_API\obj\Debug\Automation_API.Comandos.Frm_EditMacro.resources
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\_SWE_SKA\Projeto Automation\exel-automation\Automation_API\bin\Debug\Automation_API.tlb
+C:\Users\renan.pereira\Desktop\Temporario\exel-automation\Automation_API\bin\Debug\Automation_API.dll.config
+C:\Users\renan.pereira\Desktop\Temporario\exel-automation\Automation_API\bin\Debug\Automation_API.dll
+C:\Users\renan.pereira\Desktop\Temporario\exel-automation\Automation_API\bin\Debug\Automation_API.pdb
+C:\Users\renan.pereira\Desktop\Temporario\exel-automation\Automation_API\bin\Debug\ClosedXML.dll
+C:\Users\renan.pereira\Desktop\Temporario\exel-automation\Automation_API\bin\Debug\DocumentFormat.OpenXml.dll
+C:\Users\renan.pereira\Desktop\Temporario\exel-automation\Automation_API\bin\Debug\ExcelNumberFormat.dll
+C:\Users\renan.pereira\Desktop\Temporario\exel-automation\Automation_API\bin\Debug\Irony.dll
+C:\Users\renan.pereira\Desktop\Temporario\exel-automation\Automation_API\bin\Debug\OfficeOpenXml.Core.ExcelPackage.dll
+C:\Users\renan.pereira\Desktop\Temporario\exel-automation\Automation_API\bin\Debug\SixLabors.Fonts.dll
+C:\Users\renan.pereira\Desktop\Temporario\exel-automation\Automation_API\bin\Debug\Spire.Common.dll
+C:\Users\renan.pereira\Desktop\Temporario\exel-automation\Automation_API\bin\Debug\Spire.License.dll
+C:\Users\renan.pereira\Desktop\Temporario\exel-automation\Automation_API\bin\Debug\Spire.Pdf.dll
+C:\Users\renan.pereira\Desktop\Temporario\exel-automation\Automation_API\bin\Debug\Spire.XLS.dll
+C:\Users\renan.pereira\Desktop\Temporario\exel-automation\Automation_API\bin\Debug\System.Buffers.dll
+C:\Users\renan.pereira\Desktop\Temporario\exel-automation\Automation_API\bin\Debug\System.IO.Packaging.dll
+C:\Users\renan.pereira\Desktop\Temporario\exel-automation\Automation_API\bin\Debug\System.Memory.dll
+C:\Users\renan.pereira\Desktop\Temporario\exel-automation\Automation_API\bin\Debug\System.Numerics.Vectors.dll
+C:\Users\renan.pereira\Desktop\Temporario\exel-automation\Automation_API\bin\Debug\System.Runtime.CompilerServices.Unsafe.dll
+C:\Users\renan.pereira\Desktop\Temporario\exel-automation\Automation_API\bin\Debug\XLParser.dll
+C:\Users\renan.pereira\Desktop\Temporario\exel-automation\Automation_API\bin\Debug\Microsoft.mshtml.dll
+C:\Users\renan.pereira\Desktop\Temporario\exel-automation\Automation_API\bin\Debug\ClosedXML.xml
+C:\Users\renan.pereira\Desktop\Temporario\exel-automation\Automation_API\bin\Debug\DocumentFormat.OpenXml.xml
+C:\Users\renan.pereira\Desktop\Temporario\exel-automation\Automation_API\bin\Debug\ExcelNumberFormat.xml
+C:\Users\renan.pereira\Desktop\Temporario\exel-automation\Automation_API\bin\Debug\OfficeOpenXml.Core.ExcelPackage.pdb
+C:\Users\renan.pereira\Desktop\Temporario\exel-automation\Automation_API\bin\Debug\SixLabors.Fonts.xml
+C:\Users\renan.pereira\Desktop\Temporario\exel-automation\Automation_API\bin\Debug\System.Buffers.xml
+C:\Users\renan.pereira\Desktop\Temporario\exel-automation\Automation_API\bin\Debug\System.IO.Packaging.xml
+C:\Users\renan.pereira\Desktop\Temporario\exel-automation\Automation_API\bin\Debug\System.Memory.xml
+C:\Users\renan.pereira\Desktop\Temporario\exel-automation\Automation_API\bin\Debug\System.Numerics.Vectors.xml
+C:\Users\renan.pereira\Desktop\Temporario\exel-automation\Automation_API\bin\Debug\System.Runtime.CompilerServices.Unsafe.xml
+C:\Users\renan.pereira\Desktop\Temporario\exel-automation\Automation_API\obj\Debug\Automation_API.csproj.AssemblyReference.cache
+C:\Users\renan.pereira\Desktop\Temporario\exel-automation\Automation_API\obj\Debug\Interop.EwAPI.dll
+C:\Users\renan.pereira\Desktop\Temporario\exel-automation\Automation_API\obj\Debug\Automation_API.csproj.ResolveComReference.cache
+C:\Users\renan.pereira\Desktop\Temporario\exel-automation\Automation_API\obj\Debug\Automation_API.Comandos.Frm_EditMacro.resources
+C:\Users\renan.pereira\Desktop\Temporario\exel-automation\Automation_API\obj\Debug\Automation_API.Comandos.Frm_ConfigMacro.resources
+C:\Users\renan.pereira\Desktop\Temporario\exel-automation\Automation_API\obj\Debug\Automation_API.Comandos.Frm_MenuExcel.resources
+C:\Users\renan.pereira\Desktop\Temporario\exel-automation\Automation_API\obj\Debug\Automation_API.Comandos.Frm_Start.resources
+C:\Users\renan.pereira\Desktop\Temporario\exel-automation\Automation_API\obj\Debug\Automation_API.Comandos.Frm_Temp.resources
+C:\Users\renan.pereira\Desktop\Temporario\exel-automation\Automation_API\obj\Debug\Automation_API.Properties.Resources.resources
+C:\Users\renan.pereira\Desktop\Temporario\exel-automation\Automation_API\obj\Debug\Automation_API.csproj.GenerateResource.cache
+C:\Users\renan.pereira\Desktop\Temporario\exel-automation\Automation_API\obj\Debug\Automation_API.csproj.CoreCompileInputs.cache
+C:\Users\renan.pereira\Desktop\Temporario\exel-automation\Automation_API\obj\Debug\Automation_API.csproj.CopyComplete
+C:\Users\renan.pereira\Desktop\Temporario\exel-automation\Automation_API\obj\Debug\Automation_API.dll
+C:\Users\renan.pereira\Desktop\Temporario\exel-automation\Automation_API\obj\Debug\Automation_API.pdb
+C:\Users\renan.pereira\Desktop\Temporario\exel-automation\Automation_API\bin\Debug\Automation_API.tlb
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\_SWE_SKA\exel-automation\Automation_API\bin\Debug\Automation_API.dll.config
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\_SWE_SKA\exel-automation\Automation_API\bin\Debug\Automation_API.dll
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\_SWE_SKA\exel-automation\Automation_API\bin\Debug\Automation_API.pdb
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\_SWE_SKA\exel-automation\Automation_API\bin\Debug\ClosedXML.dll
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\_SWE_SKA\exel-automation\Automation_API\bin\Debug\DocumentFormat.OpenXml.dll
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\_SWE_SKA\exel-automation\Automation_API\bin\Debug\ExcelNumberFormat.dll
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\_SWE_SKA\exel-automation\Automation_API\bin\Debug\System.Buffers.dll
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\_SWE_SKA\exel-automation\Automation_API\bin\Debug\System.IO.Packaging.dll
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\_SWE_SKA\exel-automation\Automation_API\bin\Debug\System.Memory.dll
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\_SWE_SKA\exel-automation\Automation_API\bin\Debug\System.Numerics.Vectors.dll
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\_SWE_SKA\exel-automation\Automation_API\bin\Debug\SixLabors.Fonts.dll
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\_SWE_SKA\exel-automation\Automation_API\bin\Debug\Irony.dll
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\_SWE_SKA\exel-automation\Automation_API\bin\Debug\XLParser.dll
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\_SWE_SKA\exel-automation\Automation_API\bin\Debug\System.Runtime.CompilerServices.Unsafe.dll
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\_SWE_SKA\exel-automation\Automation_API\bin\Debug\ClosedXML.xml
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\_SWE_SKA\exel-automation\Automation_API\bin\Debug\DocumentFormat.OpenXml.xml
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\_SWE_SKA\exel-automation\Automation_API\bin\Debug\ExcelNumberFormat.xml
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\_SWE_SKA\exel-automation\Automation_API\bin\Debug\System.Buffers.xml
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\_SWE_SKA\exel-automation\Automation_API\bin\Debug\System.IO.Packaging.xml
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\_SWE_SKA\exel-automation\Automation_API\bin\Debug\System.Memory.xml
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\_SWE_SKA\exel-automation\Automation_API\bin\Debug\System.Numerics.Vectors.xml
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\_SWE_SKA\exel-automation\Automation_API\bin\Debug\SixLabors.Fonts.xml
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\_SWE_SKA\exel-automation\Automation_API\bin\Debug\System.Runtime.CompilerServices.Unsafe.xml
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\_SWE_SKA\exel-automation\Automation_API\bin\Debug\Interop.EwAPI.dll
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\_SWE_SKA\exel-automation\Automation_API\obj\Debug\Automation_API.csproj.AssemblyReference.cache
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\_SWE_SKA\exel-automation\Automation_API\obj\Debug\Interop.EwAPI.dll
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\_SWE_SKA\exel-automation\Automation_API\obj\Debug\Automation_API.csproj.ResolveComReference.cache
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\_SWE_SKA\exel-automation\Automation_API\obj\Debug\Automation_API.Comandos.Frm_EditMacro.resources
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\_SWE_SKA\exel-automation\Automation_API\obj\Debug\Automation_API.Comandos.Frm_ConfigMacro.resources
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\_SWE_SKA\exel-automation\Automation_API\obj\Debug\Automation_API.Comandos.Frm_MenuExcel.resources
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\_SWE_SKA\exel-automation\Automation_API\obj\Debug\Automation_API.Comandos.Frm_Start.resources
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\_SWE_SKA\exel-automation\Automation_API\obj\Debug\Automation_API.Comandos.Frm_Temp.resources
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\_SWE_SKA\exel-automation\Automation_API\obj\Debug\Automation_API.Properties.Resources.resources
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\_SWE_SKA\exel-automation\Automation_API\obj\Debug\Automation_API.csproj.GenerateResource.cache
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\_SWE_SKA\exel-automation\Automation_API\obj\Debug\Automation_API.csproj.CoreCompileInputs.cache
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\_SWE_SKA\exel-automation\Automation_API\obj\Debug\Automation_API.csproj.CopyComplete
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\_SWE_SKA\exel-automation\Automation_API\obj\Debug\Automation_API.dll
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\_SWE_SKA\exel-automation\Automation_API\obj\Debug\Automation_API.pdb
+D:\_ARQUIVOS-HD-SECUNDARIO\_DESENVOLVIMENTO_\_SWE_SKA\exel-automation\Automation_API\bin\Debug\Automation_API.tlb
+C:\Users\renan.pereira\Desktop\TEMP\exel-automation\Automation_API\bin\Debug\Automation_API.dll.config
+C:\Users\renan.pereira\Desktop\TEMP\exel-automation\Automation_API\bin\Debug\Automation_API.dll
+C:\Users\renan.pereira\Desktop\TEMP\exel-automation\Automation_API\bin\Debug\Automation_API.pdb
+C:\Users\renan.pereira\Desktop\TEMP\exel-automation\Automation_API\bin\Debug\ClosedXML.dll
+C:\Users\renan.pereira\Desktop\TEMP\exel-automation\Automation_API\bin\Debug\System.Memory.dll
+C:\Users\renan.pereira\Desktop\TEMP\exel-automation\Automation_API\bin\Debug\DocumentFormat.OpenXml.dll
+C:\Users\renan.pereira\Desktop\TEMP\exel-automation\Automation_API\bin\Debug\SixLabors.Fonts.dll
+C:\Users\renan.pereira\Desktop\TEMP\exel-automation\Automation_API\bin\Debug\ExcelNumberFormat.dll
+C:\Users\renan.pereira\Desktop\TEMP\exel-automation\Automation_API\bin\Debug\System.IO.Packaging.dll
+C:\Users\renan.pereira\Desktop\TEMP\exel-automation\Automation_API\bin\Debug\Irony.dll
+C:\Users\renan.pereira\Desktop\TEMP\exel-automation\Automation_API\bin\Debug\System.Buffers.dll
+C:\Users\renan.pereira\Desktop\TEMP\exel-automation\Automation_API\bin\Debug\XLParser.dll
+C:\Users\renan.pereira\Desktop\TEMP\exel-automation\Automation_API\bin\Debug\System.Numerics.Vectors.dll
+C:\Users\renan.pereira\Desktop\TEMP\exel-automation\Automation_API\bin\Debug\System.Runtime.CompilerServices.Unsafe.dll
+C:\Users\renan.pereira\Desktop\TEMP\exel-automation\Automation_API\bin\Debug\ClosedXML.xml
+C:\Users\renan.pereira\Desktop\TEMP\exel-automation\Automation_API\bin\Debug\DocumentFormat.OpenXml.xml
+C:\Users\renan.pereira\Desktop\TEMP\exel-automation\Automation_API\bin\Debug\SixLabors.Fonts.xml
+C:\Users\renan.pereira\Desktop\TEMP\exel-automation\Automation_API\bin\Debug\ExcelNumberFormat.xml
+C:\Users\renan.pereira\Desktop\TEMP\exel-automation\Automation_API\bin\Debug\System.IO.Packaging.xml
+C:\Users\renan.pereira\Desktop\TEMP\exel-automation\Automation_API\bin\Debug\System.Runtime.CompilerServices.Unsafe.xml
+C:\Users\renan.pereira\Desktop\TEMP\exel-automation\Automation_API\bin\Debug\Interop.EwAPI.dll
+C:\Users\renan.pereira\Desktop\TEMP\exel-automation\Automation_API\obj\Debug\Automation_API.csproj.AssemblyReference.cache
+C:\Users\renan.pereira\Desktop\TEMP\exel-automation\Automation_API\obj\Debug\Interop.EwAPI.dll
+C:\Users\renan.pereira\Desktop\TEMP\exel-automation\Automation_API\obj\Debug\Automation_API.csproj.ResolveComReference.cache
+C:\Users\renan.pereira\Desktop\TEMP\exel-automation\Automation_API\obj\Debug\Automation_API.Comandos.Frm_EditMacro.resources
+C:\Users\renan.pereira\Desktop\TEMP\exel-automation\Automation_API\obj\Debug\Automation_API.Comandos.Frm_ConfigMacro.resources
+C:\Users\renan.pereira\Desktop\TEMP\exel-automation\Automation_API\obj\Debug\Automation_API.Comandos.Frm_MenuExcel.resources
+C:\Users\renan.pereira\Desktop\TEMP\exel-automation\Automation_API\obj\Debug\Automation_API.Comandos.Frm_Start.resources
+C:\Users\renan.pereira\Desktop\TEMP\exel-automation\Automation_API\obj\Debug\Automation_API.Properties.Resources.resources
+C:\Users\renan.pereira\Desktop\TEMP\exel-automation\Automation_API\obj\Debug\Automation_API.csproj.GenerateResource.cache
+C:\Users\renan.pereira\Desktop\TEMP\exel-automation\Automation_API\obj\Debug\Automation_API.csproj.CoreCompileInputs.cache
+C:\Users\renan.pereira\Desktop\TEMP\exel-automation\Automation_API\obj\Debug\Automation_API.csproj.CopyComplete
+C:\Users\renan.pereira\Desktop\TEMP\exel-automation\Automation_API\obj\Debug\Automation_API.dll
+C:\Users\renan.pereira\Desktop\TEMP\exel-automation\Automation_API\obj\Debug\Automation_API.pdb
+C:\Users\renan.pereira\Desktop\TEMP\exel-automation\Automation_API\bin\Debug\Automation_API.tlb
+C:\Users\renan.pereira\Documents\New\exel-automation\Automation_API\bin\Debug\Automation_API.dll.config
+C:\Users\renan.pereira\Documents\New\exel-automation\Automation_API\bin\Debug\Automation_API.dll
+C:\Users\renan.pereira\Documents\New\exel-automation\Automation_API\bin\Debug\Automation_API.pdb
+C:\Users\renan.pereira\Documents\New\exel-automation\Automation_API\bin\Debug\ClosedXML.dll
+C:\Users\renan.pereira\Documents\New\exel-automation\Automation_API\bin\Debug\System.Memory.dll
+C:\Users\renan.pereira\Documents\New\exel-automation\Automation_API\bin\Debug\DocumentFormat.OpenXml.dll
+C:\Users\renan.pereira\Documents\New\exel-automation\Automation_API\bin\Debug\SixLabors.Fonts.dll
+C:\Users\renan.pereira\Documents\New\exel-automation\Automation_API\bin\Debug\ExcelNumberFormat.dll
+C:\Users\renan.pereira\Documents\New\exel-automation\Automation_API\bin\Debug\System.IO.Packaging.dll
+C:\Users\renan.pereira\Documents\New\exel-automation\Automation_API\bin\Debug\Irony.dll
+C:\Users\renan.pereira\Documents\New\exel-automation\Automation_API\bin\Debug\System.Buffers.dll
+C:\Users\renan.pereira\Documents\New\exel-automation\Automation_API\bin\Debug\XLParser.dll
+C:\Users\renan.pereira\Documents\New\exel-automation\Automation_API\bin\Debug\System.Numerics.Vectors.dll
+C:\Users\renan.pereira\Documents\New\exel-automation\Automation_API\bin\Debug\System.Runtime.CompilerServices.Unsafe.dll
+C:\Users\renan.pereira\Documents\New\exel-automation\Automation_API\bin\Debug\ClosedXML.xml
+C:\Users\renan.pereira\Documents\New\exel-automation\Automation_API\bin\Debug\DocumentFormat.OpenXml.xml
+C:\Users\renan.pereira\Documents\New\exel-automation\Automation_API\bin\Debug\SixLabors.Fonts.xml
+C:\Users\renan.pereira\Documents\New\exel-automation\Automation_API\bin\Debug\ExcelNumberFormat.xml
+C:\Users\renan.pereira\Documents\New\exel-automation\Automation_API\bin\Debug\System.IO.Packaging.xml
+C:\Users\renan.pereira\Documents\New\exel-automation\Automation_API\bin\Debug\System.Runtime.CompilerServices.Unsafe.xml
+C:\Users\renan.pereira\Documents\New\exel-automation\Automation_API\bin\Debug\Interop.EwAPI.dll
+C:\Users\renan.pereira\Documents\New\exel-automation\Automation_API\obj\Debug\Automation_API.csproj.AssemblyReference.cache
+C:\Users\renan.pereira\Documents\New\exel-automation\Automation_API\obj\Debug\Interop.EwAPI.dll
+C:\Users\renan.pereira\Documents\New\exel-automation\Automation_API\obj\Debug\Automation_API.csproj.ResolveComReference.cache
+C:\Users\renan.pereira\Documents\New\exel-automation\Automation_API\obj\Debug\Automation_API.Comandos.Frm_EditMacro.resources
+C:\Users\renan.pereira\Documents\New\exel-automation\Automation_API\obj\Debug\Automation_API.Comandos.Frm_ConfigMacro.resources
+C:\Users\renan.pereira\Documents\New\exel-automation\Automation_API\obj\Debug\Automation_API.Comandos.Frm_MenuExcel.resources
+C:\Users\renan.pereira\Documents\New\exel-automation\Automation_API\obj\Debug\Automation_API.Comandos.Frm_Start.resources
+C:\Users\renan.pereira\Documents\New\exel-automation\Automation_API\obj\Debug\Automation_API.Properties.Resources.resources
+C:\Users\renan.pereira\Documents\New\exel-automation\Automation_API\obj\Debug\Automation_API.csproj.GenerateResource.cache
+C:\Users\renan.pereira\Documents\New\exel-automation\Automation_API\obj\Debug\Automation_API.csproj.CoreCompileInputs.cache
+C:\Users\renan.pereira\Documents\New\exel-automation\Automation_API\obj\Debug\Automation_API.csproj.CopyComplete
+C:\Users\renan.pereira\Documents\New\exel-automation\Automation_API\obj\Debug\Automation_API.dll
+C:\Users\renan.pereira\Documents\New\exel-automation\Automation_API\obj\Debug\Automation_API.pdb
+C:\Users\renan.pereira\Documents\New\exel-automation\Automation_API\bin\Debug\Automation_API.tlb
+C:\Users\renan.pereira\source\repos\Automation_API\bin\Debug\Automation_API.dll.config
+C:\Users\renan.pereira\source\repos\Automation_API\bin\Debug\Automation_API.dll
+C:\Users\renan.pereira\source\repos\Automation_API\bin\Debug\Automation_API.pdb
+C:\Users\renan.pereira\source\repos\Automation_API\bin\Debug\ClosedXML.dll
+C:\Users\renan.pereira\source\repos\Automation_API\bin\Debug\System.Memory.dll
+C:\Users\renan.pereira\source\repos\Automation_API\bin\Debug\DocumentFormat.OpenXml.dll
+C:\Users\renan.pereira\source\repos\Automation_API\bin\Debug\SixLabors.Fonts.dll
+C:\Users\renan.pereira\source\repos\Automation_API\bin\Debug\ExcelNumberFormat.dll
+C:\Users\renan.pereira\source\repos\Automation_API\bin\Debug\System.IO.Packaging.dll
+C:\Users\renan.pereira\source\repos\Automation_API\bin\Debug\Irony.dll
+C:\Users\renan.pereira\source\repos\Automation_API\bin\Debug\System.Buffers.dll
+C:\Users\renan.pereira\source\repos\Automation_API\bin\Debug\XLParser.dll
+C:\Users\renan.pereira\source\repos\Automation_API\bin\Debug\System.Numerics.Vectors.dll
+C:\Users\renan.pereira\source\repos\Automation_API\bin\Debug\System.Runtime.CompilerServices.Unsafe.dll
+C:\Users\renan.pereira\source\repos\Automation_API\bin\Debug\ClosedXML.xml
+C:\Users\renan.pereira\source\repos\Automation_API\bin\Debug\DocumentFormat.OpenXml.xml
+C:\Users\renan.pereira\source\repos\Automation_API\bin\Debug\SixLabors.Fonts.xml
+C:\Users\renan.pereira\source\repos\Automation_API\bin\Debug\ExcelNumberFormat.xml
+C:\Users\renan.pereira\source\repos\Automation_API\bin\Debug\System.IO.Packaging.xml
+C:\Users\renan.pereira\source\repos\Automation_API\bin\Debug\System.Runtime.CompilerServices.Unsafe.xml
+C:\Users\renan.pereira\source\repos\Automation_API\obj\Debug\Automation_API.csproj.AssemblyReference.cache
+C:\Users\renan.pereira\source\repos\Automation_API\obj\Debug\Interop.EwAPI.dll
+C:\Users\renan.pereira\source\repos\Automation_API\obj\Debug\Automation_API.csproj.ResolveComReference.cache
+C:\Users\renan.pereira\source\repos\Automation_API\obj\Debug\Automation_API.Comandos.Frm_ConfigMacro.resources
+C:\Users\renan.pereira\source\repos\Automation_API\obj\Debug\Automation_API.Comandos.Frm_MenuExcel.resources
+C:\Users\renan.pereira\source\repos\Automation_API\obj\Debug\Automation_API.Comandos.Frm_Start.resources
+C:\Users\renan.pereira\source\repos\Automation_API\obj\Debug\Automation_API.Properties.Resources.resources
+C:\Users\renan.pereira\source\repos\Automation_API\obj\Debug\Automation_API.csproj.GenerateResource.cache
+C:\Users\renan.pereira\source\repos\Automation_API\obj\Debug\Automation_API.csproj.CoreCompileInputs.cache
+C:\Users\renan.pereira\source\repos\Automation_API\obj\Debug\Automation_API.csproj.CopyComplete
+C:\Users\renan.pereira\source\repos\Automation_API\obj\Debug\Automation_API.dll
+C:\Users\renan.pereira\source\repos\Automation_API\obj\Debug\Automation_API.pdb
+C:\Users\renan.pereira\source\repos\Automation_API\bin\Debug\Automation_API.tlb
+C:\Users\renan.pereira\source\repos\Automation_API\bin\Debug\Interop.EwAPI.dll

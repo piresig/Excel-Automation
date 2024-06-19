@@ -1,0 +1,9 @@
+C:\Users\renan.pereira\Desktop\Elec_Dev\Execel_Automation_API\Automation_API\bin\x64\Debug\Automation_API.dll
+C:\Users\renan.pereira\Desktop\Elec_Dev\Execel_Automation_API\Automation_API\bin\x64\Debug\Automation_API.pdb
+C:\Users\renan.pereira\Desktop\Elec_Dev\Execel_Automation_API\Automation_API\obj\x64\Debug\Automation_API.csproj.AssemblyReference.cache
+C:\Users\renan.pereira\Desktop\Elec_Dev\Execel_Automation_API\Automation_API\obj\x64\Debug\Interop.EwAPI.dll
+C:\Users\renan.pereira\Desktop\Elec_Dev\Execel_Automation_API\Automation_API\obj\x64\Debug\Automation_API.csproj.ResolveComReference.cache
+C:\Users\renan.pereira\Desktop\Elec_Dev\Execel_Automation_API\Automation_API\obj\x64\Debug\Automation_API.csproj.CoreCompileInputs.cache
+C:\Users\renan.pereira\Desktop\Elec_Dev\Execel_Automation_API\Automation_API\obj\x64\Debug\Automation_API.dll
+C:\Users\renan.pereira\Desktop\Elec_Dev\Execel_Automation_API\Automation_API\obj\x64\Debug\Automation_API.pdb
+C:\Users\renan.pereira\Desktop\Elec_Dev\Execel_Automation_API\Automation_API\bin\x64\Debug\Automation_API.tlb
