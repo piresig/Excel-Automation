@@ -1,10 +1,11 @@
-﻿using EwAPI;
+﻿using ClosedXML.Excel;
+using EwAPI;
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Windows.Forms;
-using ClosedXML.Excel;
 
 namespace Automation_API.Comandos
 {
@@ -22,6 +23,7 @@ namespace Automation_API.Comandos
         string nomeArquivo;
         string newMacro = "Adicionar";
         string editMacro = "Editar";
+        public Metodos_Menu classeMenu;
 
         //Quando chama e executa o Formulario
         public Frm_MenuExcel(string arquivo)
@@ -36,9 +38,9 @@ namespace Automation_API.Comandos
             nomeArquivo = Path.GetFileName(arquivo);
             this.Text = nomeArquivo;
 
-            //lbl_Projeto.Text = nomeArquivo;
+            classeMenu = new Metodos_Menu();
 
-            ListBox_Circuitos();
+            TabPage_Componente();
 
         }
 
@@ -133,76 +135,21 @@ namespace Automation_API.Comandos
         }
         private void btn_ExcluirCircuito_Click(object sender, EventArgs e)
         {
-            if (lstBox_Circuitos.SelectedIndex != -1)
+            if(tbc_Menu.SelectedTab == tbp_Componente)
             {
-                var workbook = new XLWorkbook(projeto_excel);
-                var worksheet = workbook.Worksheet(1);
+                DataGridView dgvMacros = classeMenu.GetDataGridViewFromTabPage(tbp_Componente);
 
-                int indexLinhaList = lstBox_Circuitos.SelectedIndex;
-
-                try
-                {
-                    worksheet.Row(indexLinhaList + 6).Delete();
-
-                    workbook.Save();
-                    workbook.Dispose();
-
-                    ListBox_Circuitos();
-
-                    MessageBox.Show("Circuito excluida com sucesso");
-
-                }
-                catch (Exception ex)
-                {
-                    MessageBox.Show($"Error: {ex.Message}");
-                }
+                int linhaSelect = classeMenu.validaLinhaSelecionada(dgvMacros);
             }
-            else
+            else 
             {
-                MessageBox.Show("Selecione um circuito");
+                MessageBox.Show("A aba de componente não está selecionada.");
             }
         }
 
-
-
-        //Comando chamados em execuções
-
-        //Lista as macros já inceridas no excel
-        private void ListBox_Circuitos()
+        private void TabPage_Componente()
         {
-            try
-            {
-                lstBox_Circuitos.Items.Clear();
-                using (var workbook = new XLWorkbook(projeto_excel))
-                {
-                    var worksheet = workbook.Worksheets.First(); // Assumindo que é a primeira planilha
-
-                    // Encontra a última célula na coluna A que contém dados
-                    var lastCell = worksheet.Column("A").LastCellUsed();
-
-                    // Verifica se há dados na coluna A
-                    if (lastCell != null)
-                    {
-                        var range = worksheet.Range("A6:A" + lastCell.Address.RowNumber);
-
-                        var values = range.CellsUsed().Select(cell => cell.Value).ToList();
-
-                        foreach (var value in values)
-                        {
-                            string nome = value.ToString(); // Converte para string
-
-                            if (!string.IsNullOrWhiteSpace(nome) && !nome.StartsWith("#"))
-                            {
-                                lstBox_Circuitos.Items.Add(nome);
-                            }
-                        }
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show("Falha: " + ex.Message);
-            }
+            classeMenu.cabecalhoComponente(tbp_Componente,projeto_excel);
         }
 
         //Informa a linha disponivel para manipulação dos dados da Macro
@@ -239,107 +186,119 @@ namespace Automation_API.Comandos
             }
         }
 
-        public int linhaSelecionadanoList(System.Windows.Forms.ListBox list)
-        {
-            if(list.SelectedIndex != -1)
-            {
-                return list.SelectedIndex + 6;
-            }
-            else
-            {
-                return -1;
-            }
-        }
-
         public string nomeDaMacro()
         {
-            string nomeMacro;
-            try
-            {
-                if (lstBox_Circuitos.SelectedIndex != -1)
-                {
-                    return nomeMacro = lstBox_Circuitos.SelectedItem.ToString();
-                }
-                else
-                {
-          
-                    return null;
-                }
-            }
-            catch(Exception ex)
-            {
-                MessageBox.Show("Falha na cópia do nome: " + ex.Message);
-                return null;
-            }
+            //string nomeMacro;
+            //try
+            //{
+            //    if (lstBox_Circuitos.SelectedIndex != -1)
+            //    {
+            //        return nomeMacro = lstBox_Circuitos.SelectedItem.ToString();
+            //    }
+            //    else
+            //    {
+
+            //        return null;
+            //    }
+            //}
+            //catch(Exception ex)
+            //{
+            //    MessageBox.Show("Falha na cópia do nome: " + ex.Message);
+            //    return null;
+            //}
+            return null;
         }
 
         private void btn_duplicaCircutos_Click(object sender, EventArgs e)
         {
-            int linhaSelect = linhaSelecionadanoList(lstBox_Circuitos);
-
-            if (linhaSelect != -1)
+            if (tbc_Menu.SelectedTab == tbp_Componente)
             {
-                try
-                {
-                    using (var workbook = new XLWorkbook(projeto_excel))
+                DataGridView dgvMacros = classeMenu.GetDataGridViewFromTabPage(tbp_Componente);
+
+                int linhaSelect = classeMenu.validaLinhaSelecionada(dgvMacros);
+
+                    if (linhaSelect != -1)
                     {
-                        var worksheet = workbook.Worksheets.First();
-
-                        int ultimaLinha = worksheet.LastRowUsed().RowNumber();
-
-                        var linhaSelecionada = worksheet.Row(linhaSelect);
-
-                        IXLRow newRow = worksheet.Row(ultimaLinha + 1);
-
-                        foreach(var cell in linhaSelecionada.Cells())
+                        try
                         {
-                            newRow.Cell(cell.Address.ColumnNumber).Value = cell.Value;
+                            using (var workbook = new XLWorkbook(projeto_excel))
+                            {
+                                var worksheet1 = workbook.Worksheets.Worksheet(1);
+                                var worksheet2 = workbook.Worksheets.Worksheet(2);
+
+                                int proximaLinhaSheet1 = worksheet1.LastRowUsed().RowNumber() + 1;
+
+                                int ultimaLinhaSheet2 = Math.Max(worksheet2.LastRowUsed().RowNumber(), 5);
+                                int proximaLinhaSheet2 = ultimaLinhaSheet2 + 1;
+
+                                IXLRow linhaSheet1 = worksheet1.Row(linhaSelect + 6);
+                                DataGridViewRow linhaSelecionada = dgvMacros.Rows[linhaSelect];
+
+                                IXLRow newRowSheet1 = worksheet1.Row(proximaLinhaSheet1);
+                                for (int col = 1; col <= linhaSheet1.CellCount(); col++)
+                                {
+                                    string cellValue = linhaSheet1.Cell(col).Value.ToString() ?? "";
+                                    newRowSheet1.Cell(col).Value = cellValue;
+                                }
+
+                                IXLRow newRowSheet2 = worksheet2.Row(proximaLinhaSheet2);
+                                for (int col = 0; col < dgvMacros.ColumnCount; col++)
+                                {
+                                    string cellValue = linhaSelecionada.Cells[col].Value?.ToString() ?? "";
+                                    newRowSheet2.Cell(col + 1).Value = cellValue; 
+                                }
+
+                                workbook.Save();
+                                workbook.Dispose();
+
+                                TabPage_Componente(); 
+
+                                MessageBox.Show("Circuito Duplicado com sucesso nas duas planilhas.");
+                            }
                         }
-                        workbook.Save();
-                        workbook.Dispose();
-
-                        ListBox_Circuitos();
-
-                        MessageBox.Show("Circuito Duplicado com sucesso");
+                        catch (Exception ex)
+                        {
+                            MessageBox.Show("Falha: " + ex.Message);
+                        }
                     }
-                }
-                catch (Exception ex)
-                {
-                    MessageBox.Show("Falha: " + ex.Message);
-                }
+                    else
+                    {
+                        MessageBox.Show("Nenhum circuito selecionado para duplicar");
+                    }  
             }
             else
             {
-                MessageBox.Show("Nenhum circuito selecionada para duplicar");
+                MessageBox.Show("A aba de componente não está selecionada.");
             }
         }
 
+
         private void btn_EditarCircuito_Click(object sender, EventArgs e)
         {
-            try
-            {
-                string nomeImporta = nomeDaMacro();
-                int linhaImporta = linhaSelecionadanoList(lstBox_Circuitos);
-                string caminhoImporta = projeto_excel;
-                List<string> variaisVazias = new List<string>();
+            //try
+            //{
+            //    string nomeImporta = nomeDaMacro();
+            //    int linhaImporta = linhaSelecionadanoList(lstBox_Circuitos);
+            //    string caminhoImporta = projeto_excel;
+            //    List<string> variaisVazias = new List<string>();
 
-                if (nomeArquivo == null || linhaImporta == -1)
-                {
-                    MessageBox.Show("Linha não selecionada. Para poder Editar deve ter um Circuito selecionado!");
-                }
-                else
-                {
-                    this.Close();
-                    this.Hide();
+            //    if (nomeArquivo == null || linhaImporta == -1)
+            //    {
+            //        MessageBox.Show("Linha não selecionada. Para poder Editar deve ter um Circuito selecionado!");
+            //    }
+            //    else
+            //    {
+            //        this.Close();
+            //        this.Hide();
 
-                    Frm_ConfigMacro frm = new Frm_ConfigMacro(linhaImporta, nomeImporta, variaisVazias, caminhoImporta, editMacro);
-                    frm.ShowDialog();
-                }
-            }
-            catch(Exception ex)
-            {
-                MessageBox.Show("Falha: " + ex.Message);
-            }
+            //        Frm_ConfigMacro frm = new Frm_ConfigMacro(linhaImporta, nomeImporta, variaisVazias, caminhoImporta, editMacro);
+            //        frm.ShowDialog();
+            //    }
+            //}
+            //catch(Exception ex)
+            //{
+            //    MessageBox.Show("Falha: " + ex.Message);
+            //}
         }
 
         //sair do problema do catch
@@ -365,9 +324,6 @@ namespace Automation_API.Comandos
 
         }
 
-        private void lstBox_Circuitos_SelectedIndexChanged(object sender, EventArgs e)
-        {
-
-        }
+      
     }
 }
