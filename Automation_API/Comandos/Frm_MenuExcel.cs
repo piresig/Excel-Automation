@@ -21,9 +21,11 @@ namespace Automation_API.Comandos
         public string projeto_excel;
         public string nome_sheet = "Sheet1";
         string nomeArquivo;
-        string newMacro = "Adicionar";
+        string nameAD = "Adicionar";
         string editMacro = "Editar";
         public Metodos_Menu classeMenu;
+        private PlanilhaGerenciador planilhaGerenciador;
+        
 
         //Quando chama e executa o Formulario
         public Frm_MenuExcel(string arquivo)
@@ -39,9 +41,10 @@ namespace Automation_API.Comandos
             this.Text = nomeArquivo;
 
             classeMenu = new Metodos_Menu();
+            planilhaGerenciador = new PlanilhaGerenciador(arquivo);
 
             TabPage_Componente();
-
+            
         }
 
         public bool disconnectFromEwApi()
@@ -56,7 +59,8 @@ namespace Automation_API.Comandos
         {
             try
             {
-                int linhaVazia = LinhaDisponivel(projeto_excel, nome_sheet, "A");
+                //int linhaVazia = LinhaDisponivel(projeto_excel, nome_sheet, "A");
+                int linhaVazia = planilhaGerenciador.linhaDisponivel(1);
 
                 List<string> parametrosUni = new List<string>();
 
@@ -64,15 +68,15 @@ namespace Automation_API.Comandos
                 IEwDialogMacroSelectorX Macro_menu = aplicacao.getEwDialogMacroSelector(out erro);
                 int idMacro = SelecionarMacro();
 
-               
-               if (idMacro == -1)
-               {
+
+                if (idMacro == -1)
+                {
                     MessageBox.Show("Selecione uma macro");
                     this.BringToFront();
                     return;
-               }
+                }
 
-              
+
                 EwEnvironmentX amb = aplicacao.getEwEnvironment(out erro);
                 EwProjectManagerX macro = amb.getEwMacroManager(out erro);
                 EwProjectX ewProjectById = macro.findEwProjectByID(idMacro, out erro);
@@ -107,7 +111,7 @@ namespace Automation_API.Comandos
                 this.Close();
                 this.Hide();
 
-                Frm_ConfigMacro frm_ConfigMacro = new Frm_ConfigMacro(linhaVazia, nomeMacro, variaveisComSeparacao, projeto_excel, newMacro);
+                Frm_ConfigMacro frm_ConfigMacro = new Frm_ConfigMacro(linhaVazia, nomeMacro, variaveisComSeparacao, projeto_excel, nameAD);
                 frm_ConfigMacro.ShowDialog();
 
             }
@@ -135,79 +139,43 @@ namespace Automation_API.Comandos
         }
         private void btn_ExcluirCircuito_Click(object sender, EventArgs e)
         {
-            if(tbc_Menu.SelectedTab == tbp_Componente)
+            if (tbc_Menu.SelectedTab == tbp_Componente)
             {
                 DataGridView dgvMacros = classeMenu.GetDataGridViewFromTabPage(tbp_Componente);
 
                 int linhaSelect = classeMenu.validaLinhaSelecionada(dgvMacros);
+
+                if (linhaSelect != -1)
+                {
+                    try
+                    {
+                        int linhaExcluiPlanilha = classeMenu.linhaRealTabela(linhaSelect);
+
+                        planilhaGerenciador.ExcluirLinha(linhaExcluiPlanilha);
+
+                        planilhaGerenciador.Salvar();
+
+                        TabPage_Componente();
+
+                        MessageBox.Show("Linha excluída com sucesso das duas planilhas.");
+
+                    }
+                    catch (Exception ex)
+                    {
+                        MessageBox.Show("Falha: " + ex.Message);
+                    }
+                }
+                else
+                {
+                    MessageBox.Show("Selecione um circuito");
+                }
             }
-            else 
+            else
             {
                 MessageBox.Show("A aba de componente não está selecionada.");
             }
         }
 
-        private void TabPage_Componente()
-        {
-            classeMenu.cabecalhoComponente(tbp_Componente,projeto_excel);
-        }
-
-        //Informa a linha disponivel para manipulação dos dados da Macro
-        private int LinhaDisponivel(string caminhoArquivo, string nomePlanilha, string coluna)
-        {
-            try
-            {
-                using (var workbook = new XLWorkbook(caminhoArquivo))
-                {
-                    var worksheet = workbook.Worksheet(nomePlanilha);
-
-                    // Encontra a última célula preenchida na coluna especificada
-                    var lastCell = worksheet.LastCellUsed().Address;
-                    var lastRow = lastCell.RowNumber;
-
-                    // Percorre as células da coluna especificada
-                    for (int linha = 1; linha <= lastRow; linha++)
-                    {
-                        var celula = worksheet.Cell(linha, coluna);
-                        if (string.IsNullOrWhiteSpace(celula.GetString()))
-                        {
-                            return linha;
-                        }
-                    }
-
-                    // Se não houver células vazias, retorna a próxima linha disponível
-                    return lastRow + 1;
-                }
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show("Falha: " + ex.Message);
-                return -1;
-            }
-        }
-
-        public string nomeDaMacro()
-        {
-            //string nomeMacro;
-            //try
-            //{
-            //    if (lstBox_Circuitos.SelectedIndex != -1)
-            //    {
-            //        return nomeMacro = lstBox_Circuitos.SelectedItem.ToString();
-            //    }
-            //    else
-            //    {
-
-            //        return null;
-            //    }
-            //}
-            //catch(Exception ex)
-            //{
-            //    MessageBox.Show("Falha na cópia do nome: " + ex.Message);
-            //    return null;
-            //}
-            return null;
-        }
 
         private void btn_duplicaCircutos_Click(object sender, EventArgs e)
         {
@@ -217,54 +185,27 @@ namespace Automation_API.Comandos
 
                 int linhaSelect = classeMenu.validaLinhaSelecionada(dgvMacros);
 
-                    if (linhaSelect != -1)
+                if (linhaSelect != -1)
+                {
+                    try
                     {
-                        try
-                        {
-                            using (var workbook = new XLWorkbook(projeto_excel))
-                            {
-                                var worksheet1 = workbook.Worksheets.Worksheet(1);
-                                var worksheet2 = workbook.Worksheets.Worksheet(2);
+                        planilhaGerenciador.DuplicarLinha(linhaSelect, dgvMacros);
 
-                                int proximaLinhaSheet1 = worksheet1.LastRowUsed().RowNumber() + 1;
+                        planilhaGerenciador.Salvar();
 
-                                int ultimaLinhaSheet2 = Math.Max(worksheet2.LastRowUsed().RowNumber(), 5);
-                                int proximaLinhaSheet2 = ultimaLinhaSheet2 + 1;
+                        TabPage_Componente();
 
-                                IXLRow linhaSheet1 = worksheet1.Row(linhaSelect + 6);
-                                DataGridViewRow linhaSelecionada = dgvMacros.Rows[linhaSelect];
-
-                                IXLRow newRowSheet1 = worksheet1.Row(proximaLinhaSheet1);
-                                for (int col = 1; col <= linhaSheet1.CellCount(); col++)
-                                {
-                                    string cellValue = linhaSheet1.Cell(col).Value.ToString() ?? "";
-                                    newRowSheet1.Cell(col).Value = cellValue;
-                                }
-
-                                IXLRow newRowSheet2 = worksheet2.Row(proximaLinhaSheet2);
-                                for (int col = 0; col < dgvMacros.ColumnCount; col++)
-                                {
-                                    string cellValue = linhaSelecionada.Cells[col].Value?.ToString() ?? "";
-                                    newRowSheet2.Cell(col + 1).Value = cellValue; 
-                                }
-
-                                workbook.Save();
-                                workbook.Dispose();
-
-                                TabPage_Componente(); 
-
-                                MessageBox.Show("Circuito Duplicado com sucesso nas duas planilhas.");
-                            }
-                        }
-                        catch (Exception ex)
-                        {
-                            MessageBox.Show("Falha: " + ex.Message);
-                        }
+                         MessageBox.Show("Circuito Duplicado com sucesso nas duas planilhas.");
                     }
-                    else
+                    catch (Exception ex)
                     {
-                        MessageBox.Show("Nenhum circuito selecionado para duplicar");
-                    }  
+                        MessageBox.Show("Falha: " + ex.Message);
+                    }
+                }
+                else
+                {
+                    MessageBox.Show("Nenhum circuito selecionado para duplicar");
+                }
             }
             else
             {
@@ -319,11 +260,40 @@ namespace Automation_API.Comandos
             }
         }
 
+        public string nomeDaMacro()
+        {
+            //string nomeMacro;
+            //try
+            //{
+            //    if (lstBox_Circuitos.SelectedIndex != -1)
+            //    {
+            //        return nomeMacro = lstBox_Circuitos.SelectedItem.ToString();
+            //    }
+            //    else
+            //    {
+
+            //        return null;
+            //    }
+            //}
+            //catch(Exception ex)
+            //{
+            //    MessageBox.Show("Falha na cópia do nome: " + ex.Message);
+            //    return null;
+            //}
+            return null;
+        }
+
         private void Frm_MenuExcel_Load(object sender, EventArgs e)
         {
 
         }
 
-      
+
+        private void TabPage_Componente()
+        {
+            classeMenu.cabecalhoComponente(tbp_Componente, projeto_excel);
+        }
+
     }
+
 }

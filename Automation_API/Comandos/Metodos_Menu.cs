@@ -145,10 +145,9 @@ namespace Automation_API.Comandos
         {
             int selectedIndex = -1;
 
-            // Verifica se há linhas selecionadas
             if (dgv.SelectedRows.Count > 0)
             {
-                // Obtém a primeira linha selecionada
+                
                 DataGridViewRow selectedRow = dgv.SelectedRows[0];
                 selectedIndex = selectedRow.Index;
             }
@@ -156,6 +155,11 @@ namespace Automation_API.Comandos
             return selectedIndex;
         }
 
+        public int linhaRealTabela(int linha)
+        {
+            int selectedIndex = linha + 6;
+            return selectedIndex;
+        }
     }
     public class Macroinfos
     {
