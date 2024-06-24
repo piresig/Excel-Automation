@@ -216,30 +216,46 @@ namespace Automation_API.Comandos
 
         private void btn_EditarCircuito_Click(object sender, EventArgs e)
         {
-            //try
-            //{
-            //    string nomeImporta = nomeDaMacro();
-            //    int linhaImporta = linhaSelecionadanoList(lstBox_Circuitos);
-            //    string caminhoImporta = projeto_excel;
-            //    List<string> variaisVazias = new List<string>();
+            if (tbc_Menu.SelectedTab == tbp_Componente)
+            {
+                DataGridView dgvMacros = classeMenu.GetDataGridViewFromTabPage(tbp_Componente);
 
-            //    if (nomeArquivo == null || linhaImporta == -1)
-            //    {
-            //        MessageBox.Show("Linha não selecionada. Para poder Editar deve ter um Circuito selecionado!");
-            //    }
-            //    else
-            //    {
-            //        this.Close();
-            //        this.Hide();
+                int linhaSelect = classeMenu.validaLinhaSelecionada(dgvMacros);
 
-            //        Frm_ConfigMacro frm = new Frm_ConfigMacro(linhaImporta, nomeImporta, variaisVazias, caminhoImporta, editMacro);
-            //        frm.ShowDialog();
-            //    }
-            //}
-            //catch(Exception ex)
-            //{
-            //    MessageBox.Show("Falha: " + ex.Message);
-            //}
+                if (linhaSelect != -1)
+                {
+                    try
+                    {
+
+                        int linhaImportante = classeMenu.linhaRealTabela(linhaSelect);
+                        string nomeImporta = dgvMacros.Rows[linhaSelect].Cells[0].Value.ToString();
+
+                        string caminhoImporta = projeto_excel;
+                        List<string> variaisVazias = new List<string>();
+
+                        this.Close();
+                        this.Hide();
+
+                        Frm_ConfigMacro frm = new Frm_ConfigMacro(linhaImportante, nomeImporta, variaisVazias, caminhoImporta, editMacro);
+                        frm.ShowDialog();
+
+                    }
+                    catch (Exception ex)
+                    {
+                        MessageBox.Show("Falha: " + ex.Message);
+                    }
+
+                }
+                else
+                {
+                    MessageBox.Show("Nenhum circuito selecionado para editar");
+                }
+            }
+            else
+            {
+                MessageBox.Show("A aba de componente não está selecionada.");
+            }
+            
         }
 
         //sair do problema do catch
@@ -258,29 +274,6 @@ namespace Automation_API.Comandos
             {
                 return -1;
             }
-        }
-
-        public string nomeDaMacro()
-        {
-            //string nomeMacro;
-            //try
-            //{
-            //    if (lstBox_Circuitos.SelectedIndex != -1)
-            //    {
-            //        return nomeMacro = lstBox_Circuitos.SelectedItem.ToString();
-            //    }
-            //    else
-            //    {
-
-            //        return null;
-            //    }
-            //}
-            //catch(Exception ex)
-            //{
-            //    MessageBox.Show("Falha na cópia do nome: " + ex.Message);
-            //    return null;
-            //}
-            return null;
         }
 
         private void Frm_MenuExcel_Load(object sender, EventArgs e)

@@ -17,9 +17,11 @@ namespace Automation_API.Comandos
         private IXLWorksheet worksheet;
         string tipo_status;
 
-        List<string> valoresCelulasPadroes;
+        List<string> valoresCelulasPadroesSheet1;
+        List<string> valoresCelulasPadroesSheet2;
 
         private Metodos_CM detalhe;
+        private PlanilhaGerenciador planilha_edita;
 
         public Frm_ConfigMacro(int linha_planilha, string nomeMacro, List<string> parametrosVariaveis, string arquivoXLS, string tipo)
         {
@@ -28,6 +30,7 @@ namespace Automation_API.Comandos
             this.nomeMacro = nomeMacro;
 
             detalhe = new Metodos_CM();
+            planilha_edita = new PlanilhaGerenciador(arquivoXLS);
 
             //this.Text = "Linha: " + linha_planilha + " | Macro: " + nomeMacro;
 
@@ -38,7 +41,7 @@ namespace Automation_API.Comandos
             workbook = new XLWorkbook(arquivoXLS);
             worksheet = workbook.Worksheet(1);
 
-            dadosPadrao(arquivoXLS, linha_planilha);
+            dadosPadrao(linha_planilha);
 
             entradaDeDados();
             textExplicativoPadrao();
@@ -139,6 +142,8 @@ namespace Automation_API.Comandos
         txtBox_DsBook.Enter += (sender, e) => AjusteTextBoxEnter("O texto informado será colocado na Descrição no Livro");
         txtBox_MarkFolder.Enter += (sender, e) => AjusteTextBoxEnter("A informação alocada na Marca do Pasta, informa a qual Pasta será inserida a Macro");
         txtBox_DsFolder.Enter += (sender, e) => AjusteTextBoxEnter("O texto informado será colocado na Descrição da Pasta");
+        txtb_IdMacro.Enter += (sender, e) => AjusteTextBoxEnter("O Identificador, serve para poder se localizar nos circuitos colocados na planilha");
+        txtb_IndentificadorMacro.Enter += (sender, e) => AjusteTextBoxEnter("A Descrição, serve para poder se localizar nos circuitos colocados na planilha");
         }
 
         //Evento do checkBox para colocar informações Existentes;
@@ -429,6 +434,16 @@ namespace Automation_API.Comandos
                 MessageBox.Show("Escolha uma Folha existente");
                 return false;
             }
+            else if (txtb_IdMacro.Text == "")
+            {
+                MessageBox.Show("Preencha o ID da Macro");
+                return false;
+            }
+            else if (txtb_IndentificadorMacro.Text == "")
+            {
+                MessageBox.Show("Preencha a Descrição do Circuito");
+                return false;
+            }
             else
             {
                 return true;
@@ -440,29 +455,15 @@ namespace Automation_API.Comandos
             int linhaPla = this.linha_planilha;
             string titulo = this.nomeMacro;
             List<string> listaVariaveis = ExtrairTextoDaVariavel();
-            List<string> listaValorPadrao = valoresCelulasPadroes;
+            List<string> listaValorPadraoSheet1 = valoresCelulasPadroesSheet1;
+            List<string> listaValorPadraoSheet2 = valoresCelulasPadroesSheet2;
 
             //adicionar na planilha
             try
             {
-                worksheet.Cell(linhaPla, 1).Value = nomeMacro;
-                int colunaPadrao = 2;
-                int colunaVariavel = 15;
-                foreach (string parametrosPadrao in listaValorPadrao)
-                {
-                    worksheet.Cell(linhaPla, colunaPadrao).Value = parametrosPadrao;
-                    colunaPadrao++;
-                }
-
-                foreach (string parametrosVariavel in listaVariaveis)
-                {
-                    worksheet.Cell(linhaPla, colunaVariavel).Value = parametrosVariavel;
-                    colunaVariavel++;
-                }
-
-                workbook.SaveAs(arquivoXLS);
-
-                workbook.Dispose();
+                planilha_edita.salvaDadosSheet1(linhaPla, titulo, listaValorPadraoSheet1, listaVariaveis);
+                planilha_edita.salvaDadosSheet2(linhaPla, titulo, listaValorPadraoSheet2);
+                planilha_edita.Salvar();
 
                 this.Close();
                 this.Hide();
@@ -478,19 +479,28 @@ namespace Automation_API.Comandos
 
         private void listaDeInfos()
         {
-            int numPadrao = 9;
-            valoresCelulasPadroes = new List<string>();
+            int numPadraoSheet1 = 9;
+            int numPadraoSheet2 = 2;
+            valoresCelulasPadroesSheet1 = new List<string>();
+            valoresCelulasPadroesSheet2 = new List<string>();
 
-            for (int i = 1; i <= numPadrao; i++)
+            for (int i = 1; i <= numPadraoSheet1; i++)
             {
                 string pesquisaValor = "valor_" + i;
                 string nomeCampo = null;
-                nomeCampo = valorCampo(pesquisaValor);
-                valoresCelulasPadroes.Add(nomeCampo);
+                nomeCampo = valorCampoSheet1(pesquisaValor);
+                valoresCelulasPadroesSheet1.Add(nomeCampo);
+            }
+            for (int i = 1; i <= numPadraoSheet2; i++)
+            {
+                string pesquisaValor = "valor_" + i;
+                string nomeCampo = null;
+                nomeCampo = valorCampoSheet2(pesquisaValor);
+                valoresCelulasPadroesSheet2.Add(nomeCampo);
             }
         }
 
-        private string valorCampo(string nomeCampo)
+        private string valorCampoSheet1(string nomeCampo)
         {
             switch (nomeCampo)
             {
@@ -537,6 +547,19 @@ namespace Automation_API.Comandos
                     return "";
             }
         }
+        private string valorCampoSheet2(string nomeCampo)
+        {
+            switch (nomeCampo)
+            {
+                case "valor_1":
+                    return txtb_IndentificadorMacro.Text;
+                case "valor_2":
+                    return txtb_IdMacro.Text;
+                default:
+                    return "";
+            }
+        }
+
 
         private List<string> ExtrairTextoDaVariavel()
         {
@@ -667,24 +690,22 @@ namespace Automation_API.Comandos
         }
 
         
-        private Boolean dadosPadrao(string caminhoDoArquivo, int numeroDaLinha)
+        private Boolean dadosPadrao(int numeroDaLinha)
         {
             int linhaPlanilha = numeroDaLinha;
-            using (var wb = new XLWorkbook(caminhoDoArquivo))
-            {
-                var ws = wb.Worksheet(1);
-
                 if (linhaPlanilha > 5)
                 {
-                    txtBox_posicaoX.Text = ws.Cell(linhaPlanilha, "B").GetString();
-                    txtBox_PosicaoY.Text = ws.Cell(linhaPlanilha, "C").GetString();
-                    txtBox_MarkFolha.Text = ws.Cell(linhaPlanilha, "D").GetString();
-                    txtBox_TipoFolha.Text = ws.Cell(linhaPlanilha, "E").GetString();
-                    txtBox_DsFolha.Text = ws.Cell(linhaPlanilha, "F").GetString();
-                    txtBox_Markbook.Text = ws.Cell(linhaPlanilha, "G").GetString();
-                    txtBox_DsBook.Text = ws.Cell(linhaPlanilha, "H").GetString();
-                    txtBox_MarkFolder.Text = ws.Cell(linhaPlanilha, "I").GetString();
-                    txtBox_DsFolder.Text = ws.Cell(linhaPlanilha, "J").GetString();
+                    txtBox_posicaoX.Text = planilha_edita.worksheet1.Cell(linhaPlanilha, "B").GetString();
+                    txtBox_PosicaoY.Text = planilha_edita.worksheet1.Cell(linhaPlanilha, "C").GetString();
+                    txtBox_MarkFolha.Text = planilha_edita.worksheet1.Cell(linhaPlanilha, "D").GetString();
+                    txtBox_TipoFolha.Text = planilha_edita.worksheet1.Cell(linhaPlanilha, "E").GetString();
+                    txtBox_DsFolha.Text = planilha_edita.worksheet1.Cell(linhaPlanilha, "F").GetString();
+                    txtBox_Markbook.Text = planilha_edita.worksheet1.Cell(linhaPlanilha, "G").GetString();
+                    txtBox_DsBook.Text = planilha_edita.worksheet1.Cell(linhaPlanilha, "H").GetString();
+                    txtBox_MarkFolder.Text = planilha_edita.worksheet1.Cell(linhaPlanilha, "I").GetString();
+                    txtBox_DsFolder.Text = planilha_edita.worksheet1.Cell(linhaPlanilha, "J").GetString();
+                    txtb_IdMacro.Text = planilha_edita.worksheet2.Cell(linhaPlanilha, "C").GetString();
+                    txtb_IndentificadorMacro.Text = planilha_edita.worksheet2.Cell(linhaPlanilha, "B").GetString();
 
                     return true;
                 }
@@ -693,7 +714,8 @@ namespace Automation_API.Comandos
                     MessageBox.Show("Erro ao carregar as informações padrões");
                     return false;
                 }
-            }
+            
         }
+
     }
 }

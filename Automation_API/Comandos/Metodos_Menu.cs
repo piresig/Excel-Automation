@@ -88,6 +88,11 @@ namespace Automation_API.Comandos
                 dgvMacros.Columns.Add("DescricaoMacro", "Descrição Macro");
                 dgvMacros.Columns.Add("IDMacro", "ID Macro");
 
+                foreach (DataGridViewColumn column in dgvMacros.Columns)
+                {
+                    column.SortMode = DataGridViewColumnSortMode.NotSortable;
+                }
+
                 dgvMacros.Columns[0].AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
                 dgvMacros.Columns[1].AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
                 dgvMacros.Columns[2].AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;

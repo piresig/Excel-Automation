@@ -10,9 +10,9 @@ namespace Automation_API.Comandos
 {
     public class PlanilhaGerenciador : IDisposable
     {
-        private XLWorkbook workbook;
-        private IXLWorksheet worksheet1;
-        private IXLWorksheet worksheet2;
+        private XLWorkbook workbook { get; set; }
+        public IXLWorksheet worksheet1 { get; set; }
+        public IXLWorksheet worksheet2 { get; set; }
         private string projetoExcel;
 
         public PlanilhaGerenciador(string caminhoProjetoExcel)
@@ -79,5 +79,50 @@ namespace Automation_API.Comandos
 
                return ultimaLinhaSheet +1;
         }
+
+        public void salvaDadosSheet1(int linha, string macro, List<string> dadosPadrao, List<string> dadosVariais)
+        {
+            int colunaPadrao = 2;
+            int colunaVariavel = 15;
+
+            try
+            {
+                worksheet1.Cell(linha, 1).Value = macro;
+                foreach (string parametrosPadrao in dadosPadrao)
+                {
+                    worksheet1.Cell(linha, colunaPadrao).Value = parametrosPadrao;
+                    colunaPadrao++;
+                }
+
+                foreach (string parametrosVariavel in dadosVariais)
+                {
+                    worksheet1.Cell(linha, colunaVariavel).Value = parametrosVariavel;
+                    colunaVariavel++;
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Erro ao adicionar valores ao Excel: " + ex.Message);
+            }
+        }
+        public void salvaDadosSheet2(int linha, string macro, List<string> dadosPadrao)
+        {
+            int colunaPadrao = 2;
+
+            try
+            {
+                worksheet2.Cell(linha, 1).Value = macro;
+                foreach (string parametrosPadrao in dadosPadrao)
+                {
+                    worksheet2.Cell(linha, colunaPadrao).Value = parametrosPadrao;
+                    colunaPadrao++;
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Erro ao adicionar valores ao Excel: " + ex.Message);
+            }
+        }
+
+      }
     }
-}
