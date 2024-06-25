@@ -327,9 +327,9 @@
             // panel1
             // 
             this.panel1.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
-            this.panel1.Location = new System.Drawing.Point(625, 161);
+            this.panel1.Location = new System.Drawing.Point(632, 40);
             this.panel1.Name = "panel1";
-            this.panel1.Size = new System.Drawing.Size(5, 390);
+            this.panel1.Size = new System.Drawing.Size(5, 520);
             this.panel1.TabIndex = 16;
             // 
             // cmBox_Folder
@@ -449,7 +449,7 @@
             this.panel2.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
             this.panel2.Location = new System.Drawing.Point(14, 139);
             this.panel2.Name = "panel2";
-            this.panel2.Size = new System.Drawing.Size(616, 5);
+            this.panel2.Size = new System.Drawing.Size(600, 5);
             this.panel2.TabIndex = 387;
             // 
             // label1

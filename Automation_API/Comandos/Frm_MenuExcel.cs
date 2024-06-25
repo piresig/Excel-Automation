@@ -25,7 +25,12 @@ namespace Automation_API.Comandos
         string editMacro = "Editar";
         public Metodos_Menu classeMenu;
         private PlanilhaGerenciador planilhaGerenciador;
-        
+        private TrabalhoBD BD;
+
+        string NomeServidor;
+        string UsuarioBD;
+        string SenhaBD;
+
 
         //Quando chama e executa o Formulario
         public Frm_MenuExcel(string arquivo)
@@ -42,9 +47,11 @@ namespace Automation_API.Comandos
 
             classeMenu = new Metodos_Menu();
             planilhaGerenciador = new PlanilhaGerenciador(arquivo);
+            DadosBanco();
+            BD = new TrabalhoBD(NomeServidor, UsuarioBD, SenhaBD);
 
             TabPage_Componente();
-            
+
         }
 
         public bool disconnectFromEwApi()
@@ -195,7 +202,7 @@ namespace Automation_API.Comandos
 
                         TabPage_Componente();
 
-                         MessageBox.Show("Circuito Duplicado com sucesso nas duas planilhas.");
+                        MessageBox.Show("Circuito Duplicado com sucesso nas duas planilhas.");
                     }
                     catch (Exception ex)
                     {
@@ -255,7 +262,7 @@ namespace Automation_API.Comandos
             {
                 MessageBox.Show("A aba de componente não está selecionada.");
             }
-            
+
         }
 
         //sair do problema do catch
@@ -287,6 +294,26 @@ namespace Automation_API.Comandos
             classeMenu.cabecalhoComponente(tbp_Componente, projeto_excel);
         }
 
+        private void button1_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                Frm_ListPart part = new Frm_ListPart(NomeServidor, UsuarioBD, SenhaBD);
+                part.Show();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Erro: " + ex.Message);
+            }
+        }
+
+        private void DadosBanco()
+        {
+            IEwEnvironmentX ambiente = aplicacao.getEwEnvironment(out erro);
+            NomeServidor = ambiente.getHostname(out erro);
+            UsuarioBD = ambiente.getUserID(out erro);
+            SenhaBD = ambiente.getPassword(out erro);
+        }
     }
 
 }
