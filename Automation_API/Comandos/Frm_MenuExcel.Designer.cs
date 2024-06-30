@@ -37,7 +37,6 @@
             this.tbc_Menu = new System.Windows.Forms.TabControl();
             this.tbp_Componente = new System.Windows.Forms.TabPage();
             this.tbp_Folhas = new System.Windows.Forms.TabPage();
-            this.button1 = new System.Windows.Forms.Button();
             this.tbc_Menu.SuspendLayout();
             this.SuspendLayout();
             // 
@@ -122,23 +121,12 @@
             this.tbp_Folhas.Text = "Folhas";
             this.tbp_Folhas.UseVisualStyleBackColor = true;
             // 
-            // button1
-            // 
-            this.button1.Location = new System.Drawing.Point(706, 557);
-            this.button1.Name = "button1";
-            this.button1.Size = new System.Drawing.Size(154, 36);
-            this.button1.TabIndex = 11;
-            this.button1.Text = "button1";
-            this.button1.UseVisualStyleBackColor = true;
-            this.button1.Click += new System.EventHandler(this.button1_Click);
-            // 
             // Frm_MenuExcel
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.ClientSize = new System.Drawing.Size(1002, 640);
             this.ControlBox = false;
-            this.Controls.Add(this.button1);
             this.Controls.Add(this.btn_duplicaCircutos);
             this.Controls.Add(this.btn_ExcluirCircuito);
             this.Controls.Add(this.btn_EditarCircuito);
@@ -167,6 +155,5 @@
         private System.Windows.Forms.TabControl tbc_Menu;
         private System.Windows.Forms.TabPage tbp_Componente;
         private System.Windows.Forms.TabPage tbp_Folhas;
-        private System.Windows.Forms.Button button1;
     }
 }

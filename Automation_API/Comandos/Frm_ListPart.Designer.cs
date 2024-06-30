@@ -38,6 +38,9 @@ namespace Automation_API.Comandos
         {
             this.treeViewFolders = new System.Windows.Forms.TreeView();
             this.listViewComponents = new System.Windows.Forms.ListView();
+            this.btn_Select = new System.Windows.Forms.Button();
+            this.btn_Pesquisa = new System.Windows.Forms.Button();
+            this.txtBox_Pesquisa = new System.Windows.Forms.TextBox();
             this.SuspendLayout();
             // 
             // treeViewFolders
@@ -59,20 +62,55 @@ namespace Automation_API.Comandos
             this.listViewComponents.UseCompatibleStateImageBehavior = false;
             this.listViewComponents.View = System.Windows.Forms.View.Details;
             // 
+            // btn_Select
+            // 
+            this.btn_Select.Location = new System.Drawing.Point(851, 489);
+            this.btn_Select.Name = "btn_Select";
+            this.btn_Select.Size = new System.Drawing.Size(107, 33);
+            this.btn_Select.TabIndex = 2;
+            this.btn_Select.Text = "Selecionar";
+            this.btn_Select.UseVisualStyleBackColor = true;
+            this.btn_Select.Click += new System.EventHandler(this.btn_Select_Click);
+            // 
+            // btn_Pesquisa
+            // 
+            this.btn_Pesquisa.Location = new System.Drawing.Point(883, 12);
+            this.btn_Pesquisa.Name = "btn_Pesquisa";
+            this.btn_Pesquisa.Size = new System.Drawing.Size(75, 23);
+            this.btn_Pesquisa.TabIndex = 3;
+            this.btn_Pesquisa.Text = "Pesquisar";
+            this.btn_Pesquisa.UseVisualStyleBackColor = true;
+            this.btn_Pesquisa.Click += new System.EventHandler(this.btn_Pesquisa_Click);
+            // 
+            // txtBox_Pesquisa
+            // 
+            this.txtBox_Pesquisa.Location = new System.Drawing.Point(686, 15);
+            this.txtBox_Pesquisa.Name = "txtBox_Pesquisa";
+            this.txtBox_Pesquisa.Size = new System.Drawing.Size(191, 20);
+            this.txtBox_Pesquisa.TabIndex = 4;
+            // 
             // Frm_ListPart
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.BackColor = System.Drawing.SystemColors.ControlLight;
             this.ClientSize = new System.Drawing.Size(982, 534);
+            this.Controls.Add(this.txtBox_Pesquisa);
+            this.Controls.Add(this.btn_Pesquisa);
+            this.Controls.Add(this.btn_Select);
             this.Controls.Add(this.treeViewFolders);
             this.Controls.Add(this.listViewComponents);
             this.Name = "Frm_ListPart";
             this.Text = "Frm_ListPart";
             this.ResumeLayout(false);
+            this.PerformLayout();
 
         }
 
         #endregion
+
+        private Button btn_Select;
+        private Button btn_Pesquisa;
+        private TextBox txtBox_Pesquisa;
     }
 }

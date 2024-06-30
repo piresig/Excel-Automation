@@ -148,7 +148,7 @@ namespace Automation_API.Comandos
                 erro = ProjetoEA.doExcelAutomation();
                 ProjetoEA.getGenerateLog(out erro);
 
-                MessageBox.Show("Projeto Imnportado para o Solidworks Electrical!!!");
+                MessageBox.Show("Projeto Importado para o Solidworks Electrical!!!");
 
                 this.Close();
 

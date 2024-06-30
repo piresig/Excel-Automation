@@ -150,7 +150,7 @@ namespace Automation_API.Comandos
 
             if (dgv.SelectedRows.Count > 0)
             {
-                
+
                 DataGridViewRow selectedRow = dgv.SelectedRows[0];
                 selectedIndex = selectedRow.Index;
             }
@@ -163,6 +163,30 @@ namespace Automation_API.Comandos
             int selectedIndex = linha + 6;
             return selectedIndex;
         }
+        public List<string> OrganizeParameters(List<string> parameters)
+    {
+        var organizedParameters = parameters
+            .Select(p => new
+            {
+                Original = p,
+                Parts = p.Trim('%').Split(new[] { '/' }, 2)
+            })
+            .Where(p => p.Parts.Length == 2)
+            .Select(p => new
+            {
+                p.Original,
+                FunctionItemOrder = p.Parts[0],
+                Name = p.Parts[1],
+                FunctionItemOrderParts = p.Parts[0].Split('_')
+            })
+            .Where(p => p.FunctionItemOrderParts.Length >= 3)
+            .OrderBy(p => p.FunctionItemOrderParts[1]) // Item
+            .ThenBy(p => p.FunctionItemOrderParts[2])  // Order
+            .Select(p => p.Original)
+            .ToList();
+
+        return organizedParameters;
+    }
     }
     public class Macroinfos
     {
@@ -170,4 +194,7 @@ namespace Automation_API.Comandos
         public string DescricaoMacro { get; set; }
         public string IDMacro { get; set; }
     }
+
+    
+
 }

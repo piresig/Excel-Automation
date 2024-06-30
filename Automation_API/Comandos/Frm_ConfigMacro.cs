@@ -571,7 +571,7 @@ namespace Automation_API.Comandos
                 {
                     if (subControl1 is Label)
                     {
-                        textos.Add(((Label)subControl1).Text);
+                        textos.Add(((Label)subControl1).Name);
                     }
                     else if (subControl1 is TextBox)
                     {

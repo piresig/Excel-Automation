@@ -7,6 +7,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using EwAPI;
 
 namespace Automation_API.Comandos
 {
@@ -15,16 +16,34 @@ namespace Automation_API.Comandos
         string NomeServidor;
         string UsuarioBD;
         string SenhaBD;
+        ListViewItem seletor;
+        List<Tuple<string, string>> selectedItems = new List<Tuple<string, string>>();
+        private Metodos_CM CM_Metodo;
+        string Nometxt;
 
-        public Frm_ListPart(string NomeServidor, string UsuarioBD, string SenhaBD)
+        //objetos para uso da API do SWE
+        public IEwInteropFactoryX factory;
+        public IEwApplicationX aplicacao;
+        EwErrorCode erro;
+
+        public Frm_ListPart(Metodos_CM refencia, string name)
         {
-            InitializeComponent();
-            this.NomeServidor = NomeServidor;
-            this.UsuarioBD = UsuarioBD;
-            this.SenhaBD = SenhaBD;
 
+            EwErrorCode erro = EwErrorCode.EW_UNDEFINED_ERROR;
+            factory = new EwInteropFactoryX();
+            aplicacao = factory.getEwApplication("4926A172437B649E1CC215D6820D10E279827EA6A735549D479F05A88D565E37DF1D32E499299E08E3D51521709C7EF7324C72764336DBEA61A6E0BD724B39", out erro);
+
+            InitializeComponent();
+
+            CM_Metodo = refencia;
+            Nometxt = name;
+
+            DadosBanco();
             ConfigureListView();
             LoadTreeViewFolders();
+
+            this.Text = "Peças de Fabricante";       
+            
         }
 
         private void ConfigureListView()
@@ -43,10 +62,11 @@ namespace Automation_API.Comandos
         {
             if (listViewComponents.SelectedItems.Count > 0)
             {
-                ListViewItem seletor = listViewComponents.SelectedItems[0];
+                seletor = listViewComponents.SelectedItems[0];
                 string referencia = seletor.SubItems[0].Text;
                 string fabricante = seletor.SubItems[1].Text;
             }
+            
         }
 
         private void LoadTreeViewFolders()
@@ -102,10 +122,8 @@ namespace Automation_API.Comandos
             
             var selectedPath = GetFullPath(e.Node);
 
-            // Obter todos os caminhos filhos do nó selecionado
             var allPaths = GetAllChildPaths(e.Node);
 
-            // Filtrar os itens que pertencem a qualquer dos caminhos obtidos
             var itemsInFolder = dataList.Where(item => allPaths.Contains(item.Pastas_caminho)).ToList();
 
             foreach (var item in itemsInFolder)
@@ -125,10 +143,8 @@ namespace Automation_API.Comandos
         {
             List<string> paths = new List<string>();
 
-            // Adicionar o caminho do nó atual
             paths.Add(GetFullPath(node));
 
-            // Adicionar caminhos dos filhos
             foreach (TreeNode childNode in node.Nodes)
             {
                 paths.AddRange(GetAllChildPaths(childNode));
@@ -146,6 +162,75 @@ namespace Automation_API.Comandos
                 node = node.Parent;
             }
             return string.Join(" > ", parts);
+        }
+
+        private void btn_Pesquisa_Click(object sender, EventArgs e)
+        {
+            string searchText = txtBox_Pesquisa.Text.ToLower();
+            listViewComponents.Items.Clear();
+            TrabalhoBD BD = new TrabalhoBD(NomeServidor, UsuarioBD, SenhaBD);
+            List<DataItem> dataList = BD.GetData();
+
+            var filteredItems = dataList.Where(item =>
+                item.Referencia.ToLower().Contains(searchText) ||
+                item.Fabricante.ToLower().Contains(searchText) ||
+                item.Descricao.ToLower().Contains(searchText)).ToList();
+
+            foreach (var item in filteredItems)
+            {
+                var listItem = new ListViewItem(new string[]
+                {
+            item.Referencia,
+            item.Fabricante,
+            item.Descricao
+                });
+                listViewComponents.Items.Add(listItem);
+            }
+        }
+
+        private void btn_Select_Click(object sender, EventArgs e)
+        {
+            if (listViewComponents.SelectedItems.Count > 0)
+            {
+                foreach (ListViewItem item in listViewComponents.SelectedItems)
+                {
+                    string referencia = item.SubItems[0].Text;
+                    string fabricante = item.SubItems[1].Text;
+                    string métodoReferencia = alteraNome(Nometxt);
+                    CM_Metodo.AtualizaTextBox(métodoReferencia, Nometxt, referencia, fabricante);
+                }
+
+                this.Close();
+            }
+            else
+            {
+                MessageBox.Show("Nenhuma peça selecionada");
+            }
+        }
+        private void DadosBanco()
+        {
+            IEwEnvironmentX ambiente = aplicacao.getEwEnvironment(out erro);
+            NomeServidor = ambiente.getHostname(out erro);
+            UsuarioBD = ambiente.getUserID(out erro);
+            SenhaBD = ambiente.getPassword(out erro);
+        }
+
+        private string alteraNome(string input)
+        {
+            string[] parts = input.Split('/');
+            if (parts.Length > 1)
+            {
+                parts[0] = parts[0].Replace("FABRICANTE", "REFERENCIA");
+
+                
+                parts[1] = parts[1].Replace("Fabricante", "Referencia");
+
+                return string.Join("/", parts);
+            }
+            else
+            {
+                return input.Replace("FABRICANTE", "REFERENCIA").Replace("Fabricante", "Referencia");
+            }
         }
     }
 

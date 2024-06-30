@@ -25,7 +25,7 @@ namespace Automation_API.Comandos
         string editMacro = "Editar";
         public Metodos_Menu classeMenu;
         private PlanilhaGerenciador planilhaGerenciador;
-        private TrabalhoBD BD;
+        //private TrabalhoBD BD;
 
         string NomeServidor;
         string UsuarioBD;
@@ -47,8 +47,7 @@ namespace Automation_API.Comandos
 
             classeMenu = new Metodos_Menu();
             planilhaGerenciador = new PlanilhaGerenciador(arquivo);
-            DadosBanco();
-            BD = new TrabalhoBD(NomeServidor, UsuarioBD, SenhaBD);
+            //BD = new TrabalhoBD(NomeServidor, UsuarioBD, SenhaBD);
 
             TabPage_Componente();
 
@@ -114,11 +113,12 @@ namespace Automation_API.Comandos
 
                 }
 
+                var organizaLista = classeMenu.OrganizeParameters(variaveisComSeparacao);
 
                 this.Close();
                 this.Hide();
 
-                Frm_ConfigMacro frm_ConfigMacro = new Frm_ConfigMacro(linhaVazia, nomeMacro, variaveisComSeparacao, projeto_excel, nameAD);
+                Frm_ConfigMacro frm_ConfigMacro = new Frm_ConfigMacro(linhaVazia, nomeMacro, organizaLista, projeto_excel, nameAD);
                 frm_ConfigMacro.ShowDialog();
 
             }
@@ -135,9 +135,6 @@ namespace Automation_API.Comandos
 
                 this.Close();
                 this.Hide();
-
-                //Frm_Start ft1 = new Frm_Start();
-                //ft1.ShowDialog();
             }
             catch (Exception ex)
             {
@@ -294,26 +291,7 @@ namespace Automation_API.Comandos
             classeMenu.cabecalhoComponente(tbp_Componente, projeto_excel);
         }
 
-        private void button1_Click(object sender, EventArgs e)
-        {
-            try
-            {
-                Frm_ListPart part = new Frm_ListPart(NomeServidor, UsuarioBD, SenhaBD);
-                part.Show();
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show("Erro: " + ex.Message);
-            }
-        }
-
-        private void DadosBanco()
-        {
-            IEwEnvironmentX ambiente = aplicacao.getEwEnvironment(out erro);
-            NomeServidor = ambiente.getHostname(out erro);
-            UsuarioBD = ambiente.getUserID(out erro);
-            SenhaBD = ambiente.getPassword(out erro);
-        }
+        
     }
 
 }
