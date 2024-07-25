@@ -82,6 +82,7 @@
     <Reference Include="System.Xml" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="Comandos\ClasseViewProjeto.cs" />
     <Compile Include="Comandos\Frm_ListPart.cs">
       <SubType>Form</SubType>
     </Compile>
@@ -107,7 +108,7 @@
     <Compile Include="Comandos\Frm_Start.Designer.cs">
       <DependentUpon>Frm_Start.cs</DependentUpon>
     </Compile>
-    <Compile Include="Comandos\Metodos_Menu.cs" />
+    <Compile Include="Comandos\ClassViewerComponentes.cs" />
     <Compile Include="Comandos\PlanilhaGerenciador.cs" />
     <Compile Include="Comandos\TrabalhoBD.cs" />
     <Compile Include="Prog_Excel.cs" />

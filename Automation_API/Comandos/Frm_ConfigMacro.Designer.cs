@@ -311,6 +311,7 @@
             this.cmBox_ListaBook.Name = "cmBox_ListaBook";
             this.cmBox_ListaBook.Size = new System.Drawing.Size(73, 24);
             this.cmBox_ListaBook.TabIndex = 25;
+            this.cmBox_ListaBook.SelectedIndexChanged += new System.EventHandler(this.cmBox_ListaBook_SelectedIndexChanged);
             // 
             // ckBox_Book
             // 
@@ -343,6 +344,7 @@
             this.cmBox_Folder.Name = "cmBox_Folder";
             this.cmBox_Folder.Size = new System.Drawing.Size(73, 24);
             this.cmBox_Folder.TabIndex = 31;
+            this.cmBox_Folder.SelectedIndexChanged += new System.EventHandler(this.cmBox_Folder_SelectedIndexChanged);
             // 
             // ckBox_FolderExiste
             // 

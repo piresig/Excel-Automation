@@ -23,14 +23,10 @@ namespace Automation_API.Comandos
         string nomeArquivo;
         string nameAD = "Adicionar";
         string editMacro = "Editar";
-        public Metodos_Menu classeMenu;
+        public ClassViewerComponentes classeMenu;
         private PlanilhaGerenciador planilhaGerenciador;
-        //private TrabalhoBD BD;
-
-        string NomeServidor;
-        string UsuarioBD;
-        string SenhaBD;
-
+        public ClasseViewProjeto viewProjeto;
+        
 
         //Quando chama e executa o Formulario
         public Frm_MenuExcel(string arquivo)
@@ -45,11 +41,14 @@ namespace Automation_API.Comandos
             nomeArquivo = Path.GetFileName(arquivo);
             this.Text = nomeArquivo;
 
-            classeMenu = new Metodos_Menu();
+            viewProjeto = new ClasseViewProjeto();
+            classeMenu = new ClassViewerComponentes();
             planilhaGerenciador = new PlanilhaGerenciador(arquivo);
             //BD = new TrabalhoBD(NomeServidor, UsuarioBD, SenhaBD);
 
             TabPage_Componente();
+            TabPage_Folhas();
+
 
         }
 
@@ -160,7 +159,7 @@ namespace Automation_API.Comandos
                         planilhaGerenciador.Salvar();
 
                         TabPage_Componente();
-
+                        txtBox_Pesquisa.Clear();
                         MessageBox.Show("Linha excluída com sucesso das duas planilhas.");
 
                     }
@@ -198,6 +197,7 @@ namespace Automation_API.Comandos
                         planilhaGerenciador.Salvar();
 
                         TabPage_Componente();
+                        txtBox_Pesquisa.Clear();
 
                         MessageBox.Show("Circuito Duplicado com sucesso nas duas planilhas.");
                     }
@@ -291,7 +291,15 @@ namespace Automation_API.Comandos
             classeMenu.cabecalhoComponente(tbp_Componente, projeto_excel);
         }
 
-        
+        private void TabPage_Folhas()
+        {
+            viewProjeto.ExibirEstruturaProjeto(tbp_Folhas, projeto_excel);
+        }
+
+        private void txtBox_Pesquisa_TextChanged(object sender, EventArgs e)
+        {
+            classeMenu.FiltrarDados(tbp_Componente, txtBox_Pesquisa.Text);
+        }
     }
 
 }

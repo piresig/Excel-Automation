@@ -8,9 +8,8 @@ using System.Windows.Forms;
 
 namespace Automation_API.Comandos
 {
-    public class Metodos_Menu
+    public class ClassViewerComponentes
     {
-
         //Métodos para listar os circuitos no TabPage Componentes
         public List<Macroinfos> LerDados(string nome_projeto)
         {
@@ -116,6 +115,19 @@ namespace Automation_API.Comandos
             }
         }
 
+        public void FiltrarDados(TabPage tbp_Componente, string filtro)
+        {
+            DataGridView dgvMacros = tbp_Componente.Controls.OfType<DataGridView>().FirstOrDefault();
+            if (dgvMacros != null)
+            {
+                foreach (DataGridViewRow row in dgvMacros.Rows)
+                {
+                    bool visivel = string.IsNullOrWhiteSpace(filtro) || row.Cells["IDMacro"].Value.ToString().Contains(filtro);
+                    row.Visible = visivel;
+                }
+            }
+        }
+
         private void DgvMacros_KeyDown(object sender, KeyEventArgs e)
         {
             if (e.KeyCode == Keys.Escape)
@@ -164,7 +176,7 @@ namespace Automation_API.Comandos
             return selectedIndex;
         }
         public List<string> OrganizeParameters(List<string> parameters)
-    {
+        {
         var organizedParameters = parameters
             .Select(p => new
             {
@@ -186,15 +198,14 @@ namespace Automation_API.Comandos
             .ToList();
 
         return organizedParameters;
+        }
     }
-    }
+
+
     public class Macroinfos
     {
         public string NomeMacro { get; set; }
         public string DescricaoMacro { get; set; }
         public string IDMacro { get; set; }
     }
-
-    
-
 }

@@ -37,6 +37,8 @@
             this.tbc_Menu = new System.Windows.Forms.TabControl();
             this.tbp_Componente = new System.Windows.Forms.TabPage();
             this.tbp_Folhas = new System.Windows.Forms.TabPage();
+            this.txtBox_Pesquisa = new System.Windows.Forms.TextBox();
+            this.lbl_Busca = new System.Windows.Forms.Label();
             this.tbc_Menu.SuspendLayout();
             this.SuspendLayout();
             // 
@@ -121,12 +123,35 @@
             this.tbp_Folhas.Text = "Folhas";
             this.tbp_Folhas.UseVisualStyleBackColor = true;
             // 
+            // txtBox_Pesquisa
+            // 
+            this.txtBox_Pesquisa.AccessibleDescription = "Oiiiii";
+            this.txtBox_Pesquisa.AccessibleName = "Tchau";
+            this.txtBox_Pesquisa.Font = new System.Drawing.Font("Microsoft Sans Serif", 9.75F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.txtBox_Pesquisa.Location = new System.Drawing.Point(344, 15);
+            this.txtBox_Pesquisa.Name = "txtBox_Pesquisa";
+            this.txtBox_Pesquisa.Size = new System.Drawing.Size(217, 22);
+            this.txtBox_Pesquisa.TabIndex = 11;
+            this.txtBox_Pesquisa.TextChanged += new System.EventHandler(this.txtBox_Pesquisa_TextChanged);
+            // 
+            // lbl_Busca
+            // 
+            this.lbl_Busca.AutoSize = true;
+            this.lbl_Busca.Font = new System.Drawing.Font("Microsoft Sans Serif", 9.75F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.lbl_Busca.Location = new System.Drawing.Point(236, 18);
+            this.lbl_Busca.Name = "lbl_Busca";
+            this.lbl_Busca.Size = new System.Drawing.Size(102, 16);
+            this.lbl_Busca.TabIndex = 12;
+            this.lbl_Busca.Text = "Busca Por ID:";
+            // 
             // Frm_MenuExcel
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.ClientSize = new System.Drawing.Size(1002, 640);
             this.ControlBox = false;
+            this.Controls.Add(this.lbl_Busca);
+            this.Controls.Add(this.txtBox_Pesquisa);
             this.Controls.Add(this.btn_duplicaCircutos);
             this.Controls.Add(this.btn_ExcluirCircuito);
             this.Controls.Add(this.btn_EditarCircuito);
@@ -142,6 +167,7 @@
             this.Load += new System.EventHandler(this.Frm_MenuExcel_Load);
             this.tbc_Menu.ResumeLayout(false);
             this.ResumeLayout(false);
+            this.PerformLayout();
 
         }
 
@@ -155,5 +181,7 @@
         private System.Windows.Forms.TabControl tbc_Menu;
         private System.Windows.Forms.TabPage tbp_Componente;
         private System.Windows.Forms.TabPage tbp_Folhas;
+        private System.Windows.Forms.TextBox txtBox_Pesquisa;
+        private System.Windows.Forms.Label lbl_Busca;
     }
 }

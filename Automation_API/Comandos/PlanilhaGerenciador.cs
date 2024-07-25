@@ -72,12 +72,12 @@ namespace Automation_API.Comandos
 
         public int linhaDisponivel(int sheet)
         {
-         
-                var wksheet = workbook.Worksheets.Worksheet(sheet);
 
-                int ultimaLinhaSheet = Math.Max(wksheet.LastRowUsed().RowNumber(), 5);
+            var wksheet = workbook.Worksheets.Worksheet(sheet);
 
-               return ultimaLinhaSheet +1;
+            int ultimaLinhaSheet = Math.Max(wksheet.LastRowUsed().RowNumber(), 5);
+
+            return ultimaLinhaSheet + 1;
         }
 
         public void salvaDadosSheet1(int linha, string macro, List<string> dadosPadrao, List<string> dadosVariais)
@@ -124,5 +124,114 @@ namespace Automation_API.Comandos
             }
         }
 
-      }
+        //List de concatenação de Folha, Livro e Pasta
+        public List<string> CarregarValoresColunaDEF()
+        {
+            var colunaD = worksheet1.Column("D").CellsUsed().Skip(5).ToList();
+
+            List<string> valoresColunasDEF = new List<string>();
+
+            foreach (var celulaD in colunaD)
+            {
+                var valorD = celulaD.Value.ToString() ?? "";
+
+                // Obtém o valor correspondente na coluna E
+                var celulaE = worksheet1.Cell(celulaD.Address.RowNumber, "E");
+                var valorE = celulaE.Value.ToString() ?? "";
+
+                // Obtém o valor correspondente na coluna F
+                var celulaF = worksheet1.Cell(celulaD.Address.RowNumber, "F");
+                var valorF = celulaF.Value.ToString() ?? "";
+
+                // Concatena os valores de D, E e F
+                string valorDEF = $"{valorD}-{valorE}-{valorF}";
+
+                if (!valoresColunasDEF.Contains(valorDEF))
+                {
+                    valoresColunasDEF.Add(valorDEF);
+                }
+            }
+            return valoresColunasDEF;
+        }
+
+        public List<string> CarregarValorColunaGH()
+        {
+            var colunaG = worksheet1.Column("G").CellsUsed().Skip(5).ToList();
+
+            List<string> valoresColunasGH = new List<string>();
+
+            foreach (var celulaG in colunaG)
+            {
+                var valorG = celulaG.Value.ToString() ?? "";
+
+                var celulaH = worksheet1.Cell(celulaG.Address.RowNumber, "H");
+                var valorH = celulaH.Value.ToString() ?? "";
+
+                string valorGH = $"{valorG}-{valorH}";
+
+                if (!valoresColunasGH.Contains(valorGH))
+                {
+                    valoresColunasGH.Add(valorGH);
+                }
+            }
+            return valoresColunasGH;
+        }
+
+        public List<string> CarregarValorColunaIJ()
+        {
+            var colunaI = worksheet1.Column("I").CellsUsed().Skip(5).ToList();
+
+            List<string> valoresColunasIJ = new List<string>();
+
+            foreach (var celulaI in colunaI)
+            {
+                var valorI = celulaI.Value.ToString() ?? "";
+
+                var celulaJ = worksheet1.Cell(celulaI.Address.RowNumber, "J");
+                var valorJ = celulaJ.Value.ToString() ?? "";
+
+                string valorIJ = $"{valorI}-{valorJ}";
+
+                if (!valoresColunasIJ.Contains(valorIJ))
+                {
+                    valoresColunasIJ.Add(valorIJ);
+                }
+            }
+            return valoresColunasIJ;
+        }
+
+        //Operações com a tabela, para listgem
+        public void CarregarValoresColunaD(ComboBox listFolha)
+        {
+            var colunaD = worksheet1.Column("D").CellsUsed().Skip(5); // Pula as primeiras 5 linhas
+            var valoresUnicos = colunaD.Select(c => c.Value.ToString()).Where(v => v != null).Distinct().OrderBy(v => v);
+
+            foreach (var valor in valoresUnicos)
+            {
+                listFolha.Items.Add(valor);
+            }
+        }
+
+        public void CarregarValoresColunaG(ComboBox listBook)
+        {
+            var colunaG = worksheet1.Column("G").CellsUsed().Skip(5); // Pula as primeiras 5 linhas
+            var valoresUnicos = colunaG.Select(c => c.Value.ToString()).Where(v => v != null).Distinct().OrderBy(v => v);
+
+            foreach (var valor in valoresUnicos)
+            {
+                listBook.Items.Add(valor);
+            }
+        }
+
+        public void CarregarValorColunaI(ComboBox listPasta)
+        {
+            var colunaI = worksheet1.Column("I").CellsUsed().Skip(5); // Pula as primeiras 5 linhas
+            var valoresUnicos = colunaI.Select(c => c.Value.ToString()).Where(v => v != null).Distinct().OrderBy(v => v);
+
+            foreach (var valor in valoresUnicos)
+            {
+                listPasta.Items.Add(valor);
+            }
+        }
     }
+}

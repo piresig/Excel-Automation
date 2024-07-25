@@ -55,9 +55,9 @@ namespace Automation_API.Comandos
         private void Frm_ConfigMacro_Load(object sender, EventArgs e)
         {
             //Pequisa Valores já inseridos
-            CarregarValoresColunaD();
-            CarregarValoresColunaG();
-            CarregarValorColunaI();
+            planilha_edita.CarregarValoresColunaD(cmBox_ListaFolha);
+            planilha_edita.CarregarValoresColunaG(cmBox_ListaBook);
+            planilha_edita.CarregarValorColunaI(cmBox_Folder);
 
 
             //Valores padrões do ComboBox
@@ -294,8 +294,7 @@ namespace Automation_API.Comandos
 
                 if (!string.IsNullOrEmpty(selectedValue))
                 {
-                    List<string> valoresColunasDEF = CarregarValoresColunaDEF();
-
+                    List<string> valoresColunasDEF = planilha_edita.CarregarValoresColunaDEF();
                     
                     string valorSelecionado = valoresColunasDEF.FirstOrDefault(v => v.StartsWith(selectedValue));
 
@@ -323,71 +322,73 @@ namespace Automation_API.Comandos
             }
         }
 
-
-        //Operações com a tabela, para listgem
-        private void CarregarValoresColunaD()
+        private void cmBox_ListaBook_SelectedIndexChanged(object sender, EventArgs e)
         {
-            var colunaD = worksheet.Column("D").CellsUsed().Skip(5); // Pula as primeiras 5 linhas
-            var valoresUnicos = colunaD.Select(c => c.Value.ToString()).Where(v => v != null).Distinct().OrderBy(v => v);
-
-            foreach (var valor in valoresUnicos)
+            if (ckBox_Book.Checked)
             {
-                cmBox_ListaFolha.Items.Add(valor);
-            }
-        }
+                string selectedValue = cmBox_ListaBook.SelectedItem?.ToString();
 
-        private void CarregarValoresColunaG()
-        {
-            var colunaG = worksheet.Column("G").CellsUsed().Skip(5); // Pula as primeiras 5 linhas
-            var valoresUnicos = colunaG.Select(c => c.Value.ToString()).Where(v => v != null).Distinct().OrderBy(v => v);
-
-            foreach (var valor in valoresUnicos)
-            {
-                cmBox_ListaBook.Items.Add(valor);
-            }
-        }
-
-        private void CarregarValorColunaI()
-        {
-            var colunaI = worksheet.Column("I").CellsUsed().Skip(5); // Pula as primeiras 5 linhas
-            var valoresUnicos = colunaI.Select(c => c.Value.ToString()).Where(v => v != null).Distinct().OrderBy(v => v);
-
-            foreach (var valor in valoresUnicos)
-            {
-                cmBox_Folder.Items.Add(valor);
-            }
-        }
-
-        private List<string> CarregarValoresColunaDEF()
-        {
-            var colunaD = worksheet.Column("D").CellsUsed().Skip(5).ToList();
-
-            List<string> valoresColunasDEF = new List<string>();
-
-            foreach (var celulaD in colunaD)
-            {
-                var valorD = celulaD.Value.ToString() ?? "";
-
-                // Obtém o valor correspondente na coluna E
-                var celulaE = worksheet.Cell(celulaD.Address.RowNumber, "E");
-                var valorE = celulaE.Value.ToString() ?? "";
-
-                // Obtém o valor correspondente na coluna F
-                var celulaF = worksheet.Cell(celulaD.Address.RowNumber, "F");
-                var valorF = celulaF.Value.ToString() ?? "";
-
-                // Concatena os valores de D, E e F
-                string valorDEF = $"{valorD}-{valorE}-{valorF}";
-
-                if (!valoresColunasDEF.Contains(valorDEF))
+                if (!string.IsNullOrEmpty(selectedValue))
                 {
-                    valoresColunasDEF.Add(valorDEF);
+                    List<string> valorColunasGH = planilha_edita.CarregarValorColunaGH();
+
+                    string valorSelecionado = valorColunasGH.FirstOrDefault(v => v.StartsWith(selectedValue));
+                    
+                    if(valorSelecionado != null)
+                    {
+                        string[] valoresSeparados = valorSelecionado.Split('-');
+                        
+                        if(valoresSeparados.Length >= 2)
+                        {
+                            txtBox_Markbook.Text = valoresSeparados[0].Trim();
+                            txtBox_DsBook.Text = valoresSeparados[1].Trim();
+                        }
+                        else
+                        {
+                            LimpaTextosBook();
+                        }
+                    }
+                }
+                else
+                {
+                    LimpaTextosBook();
                 }
             }
-            return valoresColunasDEF;
         }
 
+        private void cmBox_Folder_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            if (ckBox_FolderExiste.Checked)
+            {
+                string selectedValue = cmBox_Folder.SelectedItem?.ToString();
 
+                if (!string.IsNullOrEmpty(selectedValue))
+                {
+                    List<string> valorColunasIJ = planilha_edita.CarregarValorColunaIJ();
+
+                    string valorSelecionado = valorColunasIJ.FirstOrDefault(v => v.StartsWith(selectedValue));
+
+                    if (valorSelecionado != null)
+                    {
+                        string[] valoresSeparados = valorSelecionado.Split('-');
+
+                        if (valoresSeparados.Length >= 2)
+                        {
+                            txtBox_MarkFolder.Text = valoresSeparados[0].Trim();
+                            txtBox_DsFolder.Text = valoresSeparados[1].Trim();
+                        }
+                        else
+                        {
+                            LimpaTextoFolder();
+                        }
+                    }
+                }
+                else
+                {
+                    LimpaTextoFolder();
+                }
+            }
+        }
         //Adicionar informações na linha liberada do EXCEL
         private void btn_SalvarMacro_Click(object sender, EventArgs e)
         {
@@ -716,6 +717,5 @@ namespace Automation_API.Comandos
                 }
             
         }
-
     }
 }
