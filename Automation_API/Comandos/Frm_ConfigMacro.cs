@@ -19,6 +19,7 @@ namespace Automation_API.Comandos
 
         List<string> valoresCelulasPadroesSheet1;
         List<string> valoresCelulasPadroesSheet2;
+        public ClasseViewProjeto viewProjeto;
 
         private Metodos_CM detalhe;
         private PlanilhaGerenciador planilha_edita;
@@ -31,6 +32,7 @@ namespace Automation_API.Comandos
 
             detalhe = new Metodos_CM();
             planilha_edita = new PlanilhaGerenciador(arquivoXLS);
+            viewProjeto = new ClasseViewProjeto();
 
             //this.Text = "Linha: " + linha_planilha + " | Macro: " + nomeMacro;
 
@@ -39,12 +41,13 @@ namespace Automation_API.Comandos
             this.parametrosVariaveis = parametrosVariaveis;
             this.arquivoXLS = arquivoXLS;
             workbook = new XLWorkbook(arquivoXLS);
-            worksheet = workbook.Worksheet(1);
+           worksheet = workbook.Worksheet(1);
 
             dadosPadrao(linha_planilha);
 
             entradaDeDados();
             textExplicativoPadrao();
+
         }
 
         public bool disconnectFromEwApi()
@@ -83,9 +86,11 @@ namespace Automation_API.Comandos
 
             }
 
+            viewProjeto.ExibirEstruturaProjeto(tbp_Folha, arquivoXLS);
+
         }
 
-        
+
         private void entradaDeDados()
         {
             txtBox_posicaoX.KeyPress += (sender, e) => detalhe.TextBox_KeyPress(sender, e, 3);
@@ -99,7 +104,7 @@ namespace Automation_API.Comandos
         private void ajuste_txtListBox(string ajuste)
         {
             //Ajuste de texto
-            int maxWidth = 35;
+            int maxWidth = 45;
 
             List<string> lines = new List<string>();
             string[] words = ajuste.Split(' ');

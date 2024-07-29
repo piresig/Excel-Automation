@@ -69,8 +69,11 @@
             this.label1 = new System.Windows.Forms.Label();
             this.lbl_IdententificadorMacro = new System.Windows.Forms.Label();
             this.txtb_IdMacro = new System.Windows.Forms.TextBox();
-            this.txtb_IndentificadorMacro = new System.Windows.Forms.TextBox();
             this.lbl_IndentificadorDs = new System.Windows.Forms.Label();
+            this.txtb_IndentificadorMacro = new System.Windows.Forms.TextBox();
+            this.tabControl1 = new System.Windows.Forms.TabControl();
+            this.tbp_Folha = new System.Windows.Forms.TabPage();
+            this.tabControl1.SuspendLayout();
             this.SuspendLayout();
             // 
             // lstBox_infos
@@ -80,17 +83,17 @@
             this.lstBox_infos.Font = new System.Drawing.Font("Microsoft YaHei UI", 9.75F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.lstBox_infos.FormattingEnabled = true;
             this.lstBox_infos.ItemHeight = 19;
-            this.lstBox_infos.Location = new System.Drawing.Point(1060, 41);
+            this.lstBox_infos.Location = new System.Drawing.Point(976, 41);
             this.lstBox_infos.MultiColumn = true;
             this.lstBox_infos.Name = "lstBox_infos";
-            this.lstBox_infos.Size = new System.Drawing.Size(281, 232);
+            this.lstBox_infos.Size = new System.Drawing.Size(365, 232);
             this.lstBox_infos.TabIndex = 11;
             // 
             // lbl_Infos
             // 
             this.lbl_Infos.AutoSize = true;
             this.lbl_Infos.Font = new System.Drawing.Font("Nirmala UI", 12F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.lbl_Infos.Location = new System.Drawing.Point(1056, 9);
+            this.lbl_Infos.Location = new System.Drawing.Point(972, 9);
             this.lbl_Infos.Name = "lbl_Infos";
             this.lbl_Infos.Size = new System.Drawing.Size(89, 21);
             this.lbl_Infos.TabIndex = 12;
@@ -433,7 +436,7 @@
             this.flp_variais.AutoScroll = true;
             this.flp_variais.Location = new System.Drawing.Point(649, 40);
             this.flp_variais.Name = "flp_variais";
-            this.flp_variais.Size = new System.Drawing.Size(385, 566);
+            this.flp_variais.Size = new System.Drawing.Size(317, 566);
             this.flp_variais.TabIndex = 385;
             // 
             // btn_LimpaInfo
@@ -485,6 +488,16 @@
             this.txtb_IdMacro.Size = new System.Drawing.Size(101, 22);
             this.txtb_IdMacro.TabIndex = 390;
             // 
+            // lbl_IndentificadorDs
+            // 
+            this.lbl_IndentificadorDs.AutoSize = true;
+            this.lbl_IndentificadorDs.Font = new System.Drawing.Font("Microsoft Sans Serif", 9.75F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.lbl_IndentificadorDs.Location = new System.Drawing.Point(209, 46);
+            this.lbl_IndentificadorDs.Name = "lbl_IndentificadorDs";
+            this.lbl_IndentificadorDs.Size = new System.Drawing.Size(161, 16);
+            this.lbl_IndentificadorDs.TabIndex = 391;
+            this.lbl_IndentificadorDs.Text = "Descrição do Circuito:";
+            // 
             // txtb_IndentificadorMacro
             // 
             this.txtb_IndentificadorMacro.AccessibleRole = System.Windows.Forms.AccessibleRole.ScrollBar;
@@ -496,15 +509,25 @@
             this.txtb_IndentificadorMacro.Size = new System.Drawing.Size(243, 74);
             this.txtb_IndentificadorMacro.TabIndex = 392;
             // 
-            // lbl_IndentificadorDs
+            // tabControl1
             // 
-            this.lbl_IndentificadorDs.AutoSize = true;
-            this.lbl_IndentificadorDs.Font = new System.Drawing.Font("Microsoft Sans Serif", 9.75F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.lbl_IndentificadorDs.Location = new System.Drawing.Point(209, 46);
-            this.lbl_IndentificadorDs.Name = "lbl_IndentificadorDs";
-            this.lbl_IndentificadorDs.Size = new System.Drawing.Size(161, 16);
-            this.lbl_IndentificadorDs.TabIndex = 391;
-            this.lbl_IndentificadorDs.Text = "Descrição do Circuito:";
+            this.tabControl1.Controls.Add(this.tbp_Folha);
+            this.tabControl1.Font = new System.Drawing.Font("Microsoft Sans Serif", 8.25F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.tabControl1.Location = new System.Drawing.Point(972, 296);
+            this.tabControl1.Name = "tabControl1";
+            this.tabControl1.SelectedIndex = 0;
+            this.tabControl1.Size = new System.Drawing.Size(369, 310);
+            this.tabControl1.TabIndex = 393;
+            // 
+            // tbp_Folha
+            // 
+            this.tbp_Folha.Location = new System.Drawing.Point(4, 22);
+            this.tbp_Folha.Name = "tbp_Folha";
+            this.tbp_Folha.Padding = new System.Windows.Forms.Padding(3);
+            this.tbp_Folha.Size = new System.Drawing.Size(361, 284);
+            this.tbp_Folha.TabIndex = 0;
+            this.tbp_Folha.Text = "Folhas";
+            this.tbp_Folha.UseVisualStyleBackColor = true;
             // 
             // Frm_ConfigMacro
             // 
@@ -512,6 +535,7 @@
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.ClientSize = new System.Drawing.Size(1366, 641);
             this.ControlBox = false;
+            this.Controls.Add(this.tabControl1);
             this.Controls.Add(this.txtb_IndentificadorMacro);
             this.Controls.Add(this.lbl_IndentificadorDs);
             this.Controls.Add(this.lbl_IdententificadorMacro);
@@ -561,6 +585,7 @@
             this.StartPosition = System.Windows.Forms.FormStartPosition.CenterParent;
             this.Text = "Ajuste da Macro";
             this.Load += new System.EventHandler(this.Frm_ConfigMacro_Load);
+            this.tabControl1.ResumeLayout(false);
             this.ResumeLayout(false);
             this.PerformLayout();
 
@@ -607,7 +632,9 @@
         private System.Windows.Forms.Label label1;
         private System.Windows.Forms.Label lbl_IdententificadorMacro;
         private System.Windows.Forms.TextBox txtb_IdMacro;
-        private System.Windows.Forms.TextBox txtb_IndentificadorMacro;
         private System.Windows.Forms.Label lbl_IndentificadorDs;
+        private System.Windows.Forms.TextBox txtb_IndentificadorMacro;
+        private System.Windows.Forms.TabControl tabControl1;
+        private System.Windows.Forms.TabPage tbp_Folha;
     }
 }

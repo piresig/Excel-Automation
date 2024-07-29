@@ -53,7 +53,7 @@ namespace Automation_API.Comandos
             return dados;
         }
 
-        public void cabecalhoComponente(TabPage tbp_Componente, string projeto)
+        public void exibirListaMacro(TabPage tbp_Componente, string projeto)
         {
 
             DataGridView dgvMacros = tbp_Componente.Controls.OfType<DataGridView>().FirstOrDefault();

@@ -288,7 +288,7 @@ namespace Automation_API.Comandos
 
         private void TabPage_Componente()
         {
-            classeMenu.cabecalhoComponente(tbp_Componente, projeto_excel);
+            classeMenu.exibirListaMacro(tbp_Componente, projeto_excel);
         }
 
         private void TabPage_Folhas()

@@ -49,8 +49,8 @@ namespace Automation_API
                 string keyname = "SOFTWARE\\Trace Software\\Electrical\\AddIns\\{" + t.GUID.ToString() + "}";
                 Microsoft.Win32.RegistryKey addinkey = hklm.CreateSubKey(keyname);
                 addinkey.SetValue(null, 0);
-                addinkey.SetValue("Description", "Beta_Tester_EXA");
-                addinkey.SetValue("Title", "Excel Automation - SKA");
+                addinkey.SetValue("Description", "A Automação de Projetos Elétricos da SKA");
+                addinkey.SetValue("Title", "AutomateExcel.Pro - SKA");
                 addinkey.SetValue("Path", System.Reflection.Assembly.GetExecutingAssembly().Location);
                 addinkey = hkcu.CreateSubKey(keyname);
                 addinkey.SetValue("StartUp", Convert.ToInt32(1), Microsoft.Win32.RegistryValueKind.DWord);
