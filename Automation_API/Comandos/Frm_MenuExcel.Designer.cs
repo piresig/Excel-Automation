@@ -39,6 +39,7 @@
             this.tbp_Folhas = new System.Windows.Forms.TabPage();
             this.txtBox_Pesquisa = new System.Windows.Forms.TextBox();
             this.lbl_Busca = new System.Windows.Forms.Label();
+            this.txtBox_DuplicaCircuito = new System.Windows.Forms.TextBox();
             this.tbc_Menu.SuspendLayout();
             this.SuspendLayout();
             // 
@@ -144,12 +145,23 @@
             this.lbl_Busca.TabIndex = 12;
             this.lbl_Busca.Text = "Busca Por ID:";
             // 
+            // txtBox_DuplicaCircuito
+            // 
+            this.txtBox_DuplicaCircuito.Font = new System.Drawing.Font("Microsoft Sans Serif", 9.75F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.txtBox_DuplicaCircuito.Location = new System.Drawing.Point(758, 12);
+            this.txtBox_DuplicaCircuito.MaxLength = 999;
+            this.txtBox_DuplicaCircuito.Name = "txtBox_DuplicaCircuito";
+            this.txtBox_DuplicaCircuito.Size = new System.Drawing.Size(66, 22);
+            this.txtBox_DuplicaCircuito.TabIndex = 13;
+            this.txtBox_DuplicaCircuito.KeyPress += new System.Windows.Forms.KeyPressEventHandler(this.txtBox_DuplicaCircuito_KeyPress);
+            // 
             // Frm_MenuExcel
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.ClientSize = new System.Drawing.Size(1002, 640);
             this.ControlBox = false;
+            this.Controls.Add(this.txtBox_DuplicaCircuito);
             this.Controls.Add(this.lbl_Busca);
             this.Controls.Add(this.txtBox_Pesquisa);
             this.Controls.Add(this.btn_duplicaCircutos);
@@ -183,5 +195,6 @@
         private System.Windows.Forms.TabPage tbp_Folhas;
         private System.Windows.Forms.TextBox txtBox_Pesquisa;
         private System.Windows.Forms.Label lbl_Busca;
+        private System.Windows.Forms.TextBox txtBox_DuplicaCircuito;
     }
 }

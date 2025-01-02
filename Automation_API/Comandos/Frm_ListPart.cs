@@ -232,6 +232,17 @@ namespace Automation_API.Comandos
                 return input.Replace("FABRICANTE", "REFERENCIA").Replace("Fabricante", "Referencia");
             }
         }
+
+        private void btn_voltar_Click(object sender, EventArgs e)
+        {
+            DialogResult resultado = MessageBox.Show("Deseja voltar vem selecionar uma peça?", "Confirmação", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+
+            if (resultado == DialogResult.Yes)
+            {
+                this.Close();
+                this.Hide();
+            }
+        }
     }
 
 }

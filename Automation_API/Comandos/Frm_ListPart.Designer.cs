@@ -41,6 +41,7 @@ namespace Automation_API.Comandos
             this.btn_Select = new System.Windows.Forms.Button();
             this.btn_Pesquisa = new System.Windows.Forms.Button();
             this.txtBox_Pesquisa = new System.Windows.Forms.TextBox();
+            this.btn_voltar = new System.Windows.Forms.Button();
             this.SuspendLayout();
             // 
             // treeViewFolders
@@ -89,17 +90,31 @@ namespace Automation_API.Comandos
             this.txtBox_Pesquisa.Size = new System.Drawing.Size(191, 20);
             this.txtBox_Pesquisa.TabIndex = 4;
             // 
+            // btn_voltar
+            // 
+            this.btn_voltar.Location = new System.Drawing.Point(721, 489);
+            this.btn_voltar.Name = "btn_voltar";
+            this.btn_voltar.Size = new System.Drawing.Size(107, 33);
+            this.btn_voltar.TabIndex = 5;
+            this.btn_voltar.Text = "Voltar";
+            this.btn_voltar.UseVisualStyleBackColor = true;
+            this.btn_voltar.Click += new System.EventHandler(this.btn_voltar_Click);
+            // 
             // Frm_ListPart
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.BackColor = System.Drawing.SystemColors.ControlLight;
             this.ClientSize = new System.Drawing.Size(982, 534);
+            this.ControlBox = false;
+            this.Controls.Add(this.btn_voltar);
             this.Controls.Add(this.txtBox_Pesquisa);
             this.Controls.Add(this.btn_Pesquisa);
             this.Controls.Add(this.btn_Select);
             this.Controls.Add(this.treeViewFolders);
             this.Controls.Add(this.listViewComponents);
+            this.FormBorderStyle = System.Windows.Forms.FormBorderStyle.FixedDialog;
+            this.MaximizeBox = false;
             this.Name = "Frm_ListPart";
             this.Text = "Frm_ListPart";
             this.ResumeLayout(false);
@@ -112,5 +127,6 @@ namespace Automation_API.Comandos
         private Button btn_Select;
         private Button btn_Pesquisa;
         private TextBox txtBox_Pesquisa;
+        private Button btn_voltar;
     }
 }

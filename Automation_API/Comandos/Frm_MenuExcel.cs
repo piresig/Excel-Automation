@@ -157,8 +157,7 @@ namespace Automation_API.Comandos
                         planilhaGerenciador.ExcluirLinha(linhaExcluiPlanilha);
 
                         planilhaGerenciador.Salvar();
-
-                        TabPage_Componente();
+                        AtualizaVisualzacaoFolhaComponente();
                         txtBox_Pesquisa.Clear();
                         MessageBox.Show("Linha excluída com sucesso das duas planilhas.");
 
@@ -184,36 +183,45 @@ namespace Automation_API.Comandos
         {
             if (tbc_Menu.SelectedTab == tbp_Componente)
             {
-                DataGridView dgvMacros = classeMenu.GetDataGridViewFromTabPage(tbp_Componente);
-
-                int linhaSelect = classeMenu.validaLinhaSelecionada(dgvMacros);
-
-                if (linhaSelect != -1)
+                if (txtBox_DuplicaCircuito.Text != "" && txtBox_DuplicaCircuito.Text != null)
                 {
-                    try
+                    DataGridView dgvMacros = classeMenu.GetDataGridViewFromTabPage(tbp_Componente);
+
+                    int linhaSelect = classeMenu.validaLinhaSelecionada(dgvMacros);
+
+                    int qntDuplica = int.Parse(txtBox_DuplicaCircuito.Text);
+
+                    if (linhaSelect != -1)
                     {
-                        planilhaGerenciador.DuplicarLinha(linhaSelect, dgvMacros);
+                        try
+                        {
+                            planilhaGerenciador.DuplicarLinha(linhaSelect, dgvMacros,qntDuplica);
 
-                        planilhaGerenciador.Salvar();
-
-                        TabPage_Componente();
-                        txtBox_Pesquisa.Clear();
-
-                        MessageBox.Show("Circuito Duplicado com sucesso nas duas planilhas.");
+                            planilhaGerenciador.Salvar();
+                            
+                            
+                            txtBox_Pesquisa.Clear();
+                            AtualizaVisualzacaoFolhaComponente();
+                            MessageBox.Show("Circuito Duplicado com sucesso nas duas planilhas.");
+                        }
+                        catch (Exception ex)
+                        {
+                            MessageBox.Show("Falha: " + ex.Message);
+                        }
                     }
-                    catch (Exception ex)
+                    else
                     {
-                        MessageBox.Show("Falha: " + ex.Message);
+                        MessageBox.Show("Nenhum circuito selecionado para duplicar");
                     }
                 }
                 else
                 {
-                    MessageBox.Show("Nenhum circuito selecionado para duplicar");
+                    MessageBox.Show("Coloque o valor de duplicação!!");
                 }
             }
             else
             {
-                MessageBox.Show("A aba de componente não está selecionada.");
+                MessageBox.Show("A aba de Círcuitos não está selecionada.");
             }
         }
 
@@ -282,7 +290,7 @@ namespace Automation_API.Comandos
 
         private void Frm_MenuExcel_Load(object sender, EventArgs e)
         {
-
+            txtBox_DuplicaCircuito.Text = "1";
         }
 
 
@@ -299,6 +307,21 @@ namespace Automation_API.Comandos
         private void txtBox_Pesquisa_TextChanged(object sender, EventArgs e)
         {
             classeMenu.FiltrarDados(tbp_Componente, txtBox_Pesquisa.Text);
+        }
+
+        private void txtBox_DuplicaCircuito_KeyPress(object sender, KeyPressEventArgs e)
+        {
+            // Permite apenas dígitos numéricos, a tecla Backspace e Delete
+            if (!char.IsControl(e.KeyChar) && !char.IsDigit(e.KeyChar))
+            {
+                e.Handled = true;
+            }
+        }
+
+        private void AtualizaVisualzacaoFolhaComponente()
+        {
+            TabPage_Componente();
+            TabPage_Folhas();
         }
     }
 

@@ -80,7 +80,7 @@ namespace Automation_API.Comandos
                         {
                             Frm_ListPart listPart = new Frm_ListPart(this, textBox.Name);
                              
-                            listPart.Show();
+                            listPart.ShowDialog();
                         };
                         panel.Controls.Add(button);
                     }
@@ -142,7 +142,7 @@ namespace Automation_API.Comandos
                         button.Click += (sender, e) =>
                         {
                             Frm_ListPart listPart = new Frm_ListPart(this, textBox.Name);
-                            listPart.Show();
+                            listPart.ShowDialog();
                         };
                         panel.Controls.Add(button);
                     }

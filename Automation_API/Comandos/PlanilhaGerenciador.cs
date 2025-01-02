@@ -34,26 +34,38 @@ namespace Automation_API.Comandos
             worksheet2.Row(linha).Delete();
         }
 
-        public void DuplicarLinha(int linhaSelect, DataGridView dgvMacros)
+        public void DuplicarLinha(int linhaSelect, DataGridView dgvMacros,int qntDuplica)
         {
-            int proximaLinhaSheet1 = linhaDisponivel(1);
-            int proximaLinhaSheet2 = linhaDisponivel(2);
+            string valorOriginalStr = dgvMacros.Rows[linhaSelect].Cells[2].Value?.ToString() ?? "";
 
-            IXLRow linhaSheet1 = worksheet1.Row(linhaSelect + 6);
-            DataGridViewRow linhaSelecionada = dgvMacros.Rows[linhaSelect];
-
-            IXLRow newRowSheet1 = worksheet1.Row(proximaLinhaSheet1);
-            for (int col = 1; col <= linhaSheet1.CellCount(); col++)
+            for (int i = 1; i <= qntDuplica; i++)
             {
-                string cellValue = linhaSheet1.Cell(col).Value.ToString() ?? "";
-                newRowSheet1.Cell(col).Value = cellValue;
-            }
+                int proximaLinhaSheet1 = linhaDisponivel(1);
+                int proximaLinhaSheet2 = linhaDisponivel(2);
 
-            IXLRow newRowSheet2 = worksheet2.Row(proximaLinhaSheet2);
-            for (int col = 0; col < dgvMacros.ColumnCount; col++)
-            {
-                string cellValue = linhaSelecionada.Cells[col].Value?.ToString() ?? "";
-                newRowSheet2.Cell(col + 1).Value = cellValue;
+                IXLRow linhaSheet1 = worksheet1.Row(linhaSelect + 6);
+
+                DataGridViewRow linhaSelecionada = dgvMacros.Rows[linhaSelect];
+
+                IXLRow newRowSheet1 = worksheet1.Row(proximaLinhaSheet1);
+                for (int col = 1; col <= linhaSheet1.CellCount(); col++)
+                {
+                    string cellValue = linhaSheet1.Cell(col).Value.ToString() ?? "";
+                    newRowSheet1.Cell(col).Value = cellValue;
+                }
+
+                IXLRow newRowSheet2 = worksheet2.Row(proximaLinhaSheet2);
+                for (int col = 0; col < dgvMacros.ColumnCount; col++)
+                {
+                    string cellValue = linhaSelecionada.Cells[col].Value?.ToString() ?? "";
+                    newRowSheet2.Cell(col + 1).Value = cellValue;
+
+                    // Adiciona "+1", "+2", etc., à coluna C
+                    if (col == 2) // Coluna C no índice zero-based é 2
+                    {
+                        newRowSheet2.Cell(col + 1).Value = $"{valorOriginalStr}+{i}"; // Mantém o valor original e concatena o incremento
+                    }
+                }
             }
         }
 

@@ -331,7 +331,6 @@ C:\Users\renan.pereira\source\repos\Automation_API\obj\Debug\Automation_API.dll
 C:\Users\renan.pereira\source\repos\Automation_API\obj\Debug\Automation_API.pdb
 C:\Users\renan.pereira\source\repos\Automation_API\bin\Debug\Automation_API.tlb
 C:\Users\renan.pereira\source\repos\Automation_API\obj\Debug\Automation_API.Comandos.Frm_ListPart.resources
-C:\Users\renan.pereira\source\repos\Automation_API\bin\Debug\Interop.EwAPI.dll
 C:\Users\renan.pereira\source\repos\Automation_API\obj\Debug\Interop.EwAPI.dll
 C:\Users\renan.pereira\source\repos\Automation_API\bin\Debug\DocumentFormat.OpenXml.dll
 C:\Users\renan.pereira\source\repos\Automation_API\bin\Debug\DocumentFormat.OpenXml.xml

@@ -29,16 +29,17 @@ namespace Automation_API.Comandos
 
                     for (int row = 6; row <= maxRow; row++)
                     {
-                        string nomeMacro = worksheet1.Cell(row, 1).GetValue<string>();
-                        string descricaoMacro = worksheet2.Cell(row, 2).GetValue<string>(); // Sheet2, mesma linha
-                        string IDDes = worksheet2.Cell(row, 3).GetValue<string>();
-                        int numLivro = worksheet1.Cell(row, 7).GetValue<int>();
-                        string descricaoLivro = worksheet1.Cell(row, 8).GetValue<string>();
-                        int numPasta = worksheet1.Cell(row, 9).GetValue<int>();
-                        string descricaoPasta = worksheet1.Cell(row, 10).GetValue<string>();
-                        int numFolha = worksheet1.Cell(row, 4).GetValue<int>();
-                        string tipoFolha = worksheet1.Cell(row, 5).GetValue<string>();
-                        string descricaoFolha = worksheet1.Cell(row, 6).GetValue<string>();
+                        string nomeMacro = worksheet1.Cell(row, 1).IsEmpty() ? "" : worksheet1.Cell(row, 1).GetValue<string>();
+                        string descricaoMacro = worksheet2.Cell(row, 2).IsEmpty() ? "" : worksheet2.Cell(row, 2).GetValue<string>();
+                        string IDDes = worksheet2.Cell(row, 3).IsEmpty() ? "" : worksheet2.Cell(row, 3).GetValue<string>();
+                        int numLivro = worksheet1.Cell(row, 7).IsEmpty() ? 0 : worksheet1.Cell(row, 7).GetValue<int>();
+                        string descricaoLivro = worksheet1.Cell(row, 8).IsEmpty() ? "" : worksheet1.Cell(row, 8).GetValue<string>();
+                        int numPasta = worksheet1.Cell(row, 9).IsEmpty() ? 0 : worksheet1.Cell(row, 9).GetValue<int>();
+                        string descricaoPasta = worksheet1.Cell(row, 10).IsEmpty() ? "" : worksheet1.Cell(row, 10).GetValue<string>();
+                        int numFolha = worksheet1.Cell(row, 4).IsEmpty() ? 0 : worksheet1.Cell(row, 4).GetValue<int>();
+                        string tipoFolha = worksheet1.Cell(row, 5).IsEmpty() ? "" : worksheet1.Cell(row, 5).GetValue<string>();
+                        string descricaoFolha = worksheet1.Cell(row, 6).IsEmpty() ? "" : worksheet1.Cell(row, 6).GetValue<string>();
+
 
                         if (!string.IsNullOrWhiteSpace(nomeMacro) && !nomeMacro.StartsWith("#"))
                         {
@@ -87,33 +88,82 @@ namespace Automation_API.Comandos
 
             var dados = LerDados(projeto);
 
+            // Primeiro, agrupamos os itens com Livro e Pasta
             var livros = dados.GroupBy(d => new { d.NumLivro, d.DescricaoLivro });
             foreach (var livro in livros)
             {
-                TreeNode livroNode = new TreeNode($"Livro {livro.Key.NumLivro}: {livro.Key.DescricaoLivro}");
-                treeViewProjeto.Nodes.Add(livroNode);
-
-                var pastas = livro.GroupBy(d => new { d.NumPasta, d.DescricaoPasta });
-                foreach (var pasta in pastas)
+                if (livro.Key.NumLivro != 0)
                 {
-                    TreeNode pastaNode = new TreeNode($"Pasta {pasta.Key.NumPasta}: {pasta.Key.DescricaoPasta}");
-                    livroNode.Nodes.Add(pastaNode);
+                    TreeNode livroNode = new TreeNode($"Livro {livro.Key.NumLivro}: {livro.Key.DescricaoLivro}");
+                    treeViewProjeto.Nodes.Add(livroNode);
 
-                    var folhas = pasta.GroupBy(d => new { d.NumFolha, d.TipoFolha, d.DescricaoFolha });
-                    foreach (var folha in folhas)
+
+                    // Agrupando por Pasta, mas permitindo itens sem Pasta serem diretamente agrupados no Livro
+                    var pastas = livro.GroupBy(d => new { d.NumPasta, d.DescricaoPasta }).ToList();
+
+                    // Se h ouverem pastas, agrupamos normalmente
+                    foreach (var pasta in pastas)
                     {
-                        TreeNode folhaNode = new TreeNode($"Folha {folha.Key.NumFolha}: {folha.Key.DescricaoFolha}");
-                        pastaNode.Nodes.Add(folhaNode);
-
-                        foreach (var macro in folha)
+                        if (pasta.Key.NumPasta != 0 && !string.IsNullOrEmpty(pasta.Key.DescricaoPasta))
                         {
-                            TreeNode macroNode = new TreeNode($"{macro.NomeMacro} - {macro.DescricaoMacro} || ID:{macro.IdDescricaoMacro}");
-                            folhaNode.Nodes.Add(macroNode);
+                            TreeNode pastaNode = new TreeNode($"Pasta {pasta.Key.NumPasta}: {pasta.Key.DescricaoPasta}");
+                            livroNode.Nodes.Add(pastaNode);
+
+                            var folhas = pasta.GroupBy(d => new { d.NumFolha, d.TipoFolha, d.DescricaoFolha });
+                            foreach (var folha in folhas)
+                            {
+                                TreeNode folhaNode = new TreeNode($"Folha {folha.Key.NumFolha}: {folha.Key.DescricaoFolha}");
+                                pastaNode.Nodes.Add(folhaNode);
+
+                                foreach (var macro in folha)
+                                {
+                                    TreeNode macroNode = new TreeNode($"{macro.NomeMacro} - {macro.DescricaoMacro} || ID:{macro.IdDescricaoMacro}");
+                                    folhaNode.Nodes.Add(macroNode);
+                                }
+                            }
+                        }
+                        else if(pasta.Key.NumPasta == 0 && string.IsNullOrEmpty(pasta.Key.DescricaoPasta))
+                        {
+                            var folhas = pasta.GroupBy(d => new { d.NumFolha, d.TipoFolha, d.DescricaoFolha });
+                            foreach (var folha in folhas)
+                            {
+                                TreeNode folhaNode = new TreeNode($"Folha {folha.Key.NumFolha}: {folha.Key.DescricaoFolha}");
+                                livroNode.Nodes.Add(folhaNode);
+
+                                foreach (var macro in folha)
+                                {
+                                    TreeNode macroNode = new TreeNode($"{macro.NomeMacro} - {macro.DescricaoMacro} || ID:{macro.IdDescricaoMacro}");
+                                    folhaNode.Nodes.Add(macroNode);
+                                }
+                            }
                         }
                     }
                 }
             }
+
+            // Agora, vamos adicionar os itens sem Livro nem Pasta
+            var itensSemLivroEPasta = dados.Where(d => d.NumLivro == 0 || string.IsNullOrEmpty(d.DescricaoLivro)).ToList();
+
+            if (itensSemLivroEPasta.Any())
+            {
+                TreeNode semLivroEPastaNode = new TreeNode("Itens sem Livro e Pasta");
+                treeViewProjeto.Nodes.Add(semLivroEPastaNode);
+
+                var folhas = itensSemLivroEPasta.GroupBy(d => new { d.NumFolha, d.TipoFolha, d.DescricaoFolha });
+                foreach (var folha in folhas)
+                {
+                    TreeNode folhaNode = new TreeNode($"Folha {folha.Key.NumFolha}: {folha.Key.DescricaoFolha}");
+                    semLivroEPastaNode.Nodes.Add(folhaNode);
+
+                    foreach (var macro in folha)
+                    {
+                        TreeNode macroNode = new TreeNode($"{macro.NomeMacro} - {macro.DescricaoMacro} || ID:{macro.IdDescricaoMacro}");
+                        folhaNode.Nodes.Add(macroNode);
+                    }
+                }
+            }
         }
+
     }
 
     public class ProjetoInfos
