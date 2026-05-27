@@ -1,27 +1,32 @@
-﻿using System;
-using System.Windows.Forms;
-using ClosedXML.Excel;
-using EwAPI;
-using System.IO;
+using System;
 using System.Drawing;
+using System.IO;
+using System.Windows.Forms;
+using Automation_API.Services;
+using EwAPI;
 
 namespace Automation_API.Comandos
 {
     public partial class Frm_Start : Form, EwAPI.EwCommandX
     {
+        private const string EwApiKey = "4926A172437B649E1CC215D6820D10E279827EA6A735549D479F05A88D565E37DF1D32E499299E08E3D51521709C7EF7324C72764336DBEA61A6E0BD724B3907EC0BD176894FAE9106F5AB9A";
+
         public EwAPI.IEwInteropFactoryX factory;
         public EwAPI.IEwApplicationX aplicacao;
-        EwAPI.EwErrorCode erro = EwAPI.EwErrorCode.EW_UNDEFINED_ERROR;
+        private EwAPI.EwErrorCode erro = EwAPI.EwErrorCode.EW_UNDEFINED_ERROR;
 
         public string caminho_temp;
-
         public string projeto_excel;
+
         public Frm_Start()
         {
             InitializeComponent();
 
-            string imgSKA = @"C:\Automation_API\Logo_SKA.png";
-            pctBox_SKA.Image = Image.FromFile(imgSKA);
+            string imgSKA = AppPaths.GetInstalledAssetPath("Logo_SKA.png");
+            if (!string.IsNullOrEmpty(imgSKA) && File.Exists(imgSKA))
+            {
+                pctBox_SKA.Image = Image.FromFile(imgSKA);
+            }
         }
 
         public string getName(out EwErrorCode errorCode)
@@ -33,7 +38,7 @@ namespace Automation_API.Comandos
         public string getDescription(out EwErrorCode errorCode)
         {
             errorCode = EwErrorCode.EW_NO_ERROR;
-            return "Teste";
+            return "AutomateExcel.Pro - SKA";
         }
 
         public int getFlags(out EwErrorCode errorCode)
@@ -44,134 +49,81 @@ namespace Automation_API.Comandos
 
         EwErrorCode IEwCommandX.execute(EwCommandContextX iCommandContextX)
         {
-            Frm_Start uf = new Frm_Start();
-            uf.factory = new EwInteropFactoryX();
-            uf.aplicacao = uf.factory.getEwApplication("4926A172437B649E1CC215D6820D10E279827EA6A735549D479F05A88D565E37DF1D32E499299E08E3D51521709C7EF7324C72764336DBEA61A6E0BD724B39", out erro);
-            uf.ShowDialog();
-            return erro;
+            try
+            {
+                InicializarAplicacaoEw();
+                AbrirNovaInterface();
+                return EwErrorCode.EW_NO_ERROR;
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Falha ao abrir o AutomateExcel.Pro: " + ex.Message);
+                return erro;
+            }
         }
+
+        private void InicializarAplicacaoEw()
+        {
+            if (factory == null)
+            {
+                factory = new EwInteropFactoryX();
+            }
+
+            if (aplicacao == null)
+            {
+                aplicacao = factory.getEwApplication(EwApiKey, out erro);
+            }
+        }
+
+        private void AbrirNovaInterface()
+        {
+            string arquivoPadrao = AppPaths.EnsureExcelAutomationFile(aplicacao, this);
+            using (ExcelConfigurationStore store = new ExcelConfigurationStore(arquivoPadrao))
+            {
+                store.Save();
+            }
+
+            using (Frm_ExaWebHost frm = new Frm_ExaWebHost(arquivoPadrao, aplicacao))
+            {
+                frm.ShowDialog();
+            }
+        }
+
         public bool disconnectFromEwApi()
         {
             return true;
         }
 
-        //Botão apenas para voltar a tarefa (pode ser excluido)
         private void btn_voltar_Click(object sender, EventArgs e)
         {
             this.Close();
         }
 
-
-        // Botão para criar um projeto novo via Excel
         private void btn_criar_Click(object sender, EventArgs e)
         {
-            IEwEnvironmentX ambiente = aplicacao.getEwEnvironment(out erro);
-            //caminho_temp = ambiente.getWorkingFolder(out erro) + "XlsAutomation\\Template\\Autotion_SKA.xlsx";
-            caminho_temp = "C:\\Automation_API\\Autotion_SKA.xlsx";
-
-            SaveFileDialog saveFileDialog1 = new SaveFileDialog();
-            saveFileDialog1.Filter = "Arquivos do Excel (*.xlsx)|*.xlsx|Todos os Arquivos (*.*)|*.*";
-            saveFileDialog1.Title = "Salvar arquivo";
-
-            DialogResult result = saveFileDialog1.ShowDialog();
-
-            if (result == DialogResult.OK)
-            {
-                try
-                {
-                    string templatePath = Path.Combine(caminho_temp);
-
-                    using (var workbook = new XLWorkbook(templatePath))
-                    {
-                        var newWorksheet = workbook.Worksheet(1);
-
-                        workbook.SaveAs(saveFileDialog1.FileName);
-
-                        projeto_excel = saveFileDialog1.FileName;
-
-                        MessageBox.Show("Arquivo salvo com sucesso!");
-
-                        this.Close();
-                        this.Hide();
-                        Frm_MenuExcel frm_MenuExcel = new Frm_MenuExcel(projeto_excel);
-                        frm_MenuExcel.ShowDialog();
-                    }
-                }
-                catch (Exception ex)
-                {
-                    MessageBox.Show("Erro ao salvar o arquivo: " + ex.Message);
-                }
-            }
+            AbrirNovaInterface();
+            this.Close();
         }
 
-
-        // Botão para abrir projetos já criados e possiveis ajustes em projetos feitos
         private void btn_abrir_Click(object sender, EventArgs e)
         {
-            OpenFileDialog openFileDialog = new OpenFileDialog();
-            openFileDialog.Filter = "Arquivos do Excel|*.xlsx;*.xls|Todos os Arquivos|*.*";
-            openFileDialog.Title = "Selecione o arquivo do Excel";
-
-            if (openFileDialog.ShowDialog() == DialogResult.OK)
-            {
-                string caminhoArquivo = openFileDialog.FileName;
-
-                MessageBox.Show("Arquivo selecionado com sucesso!!");
-                
-                this.Close();
-                this.Hide();
-                using (Frm_MenuExcel frm_MenuExcel = new Frm_MenuExcel(caminhoArquivo))
-                {
-                    frm_MenuExcel.ShowDialog();
-                }
-            }
+            AbrirNovaInterface();
+            this.Close();
         }
 
-        //Botão de importe de projetos
         private void btn_importar_Click(object sender, EventArgs e)
         {
-            EwProjectX Projeto = aplicacao.getEwProjectCurrent(out erro);
-
-            if(Projeto == null)
-            {
-                MessageBox.Show("Abra um projeto dentro do Solidworks Electrical, para importar a planilha");
-            }
-            else
-            {
-                EwProjectExcelAutomationX ProjetoEA = Projeto.newEwProjectExcelAutomation(out erro);
-                EwEnvironmentX ambiente = aplicacao.getEwEnvironment(out erro);
-                string template = Caminho();
-                IEwXLSBookX planilha = aplicacao.newEwXLSBook(out erro);
-                planilha.load(template);
-                ProjetoEA.setExcelFilePath(template);
-                Projeto.open(EwOpenProjectMode.kOpenForWrite);
-                erro = ProjetoEA.doExcelAutomation();
-                ProjetoEA.getGenerateLog(out erro);
-
-                MessageBox.Show("Projeto Importado para o Solidworks Electrical!!!");
-
-                this.Close();
-
-            }
+            AbrirNovaInterface();
+            this.Close();
         }
 
         public string Caminho()
         {
-            string caminho = null;
-            OpenFileDialog openFileDialog = new OpenFileDialog();
-            openFileDialog.Filter = "Arquivos do Excel|*.xlsx;*.xls|Todos os Arquivos|*.*";
-            openFileDialog.Title = "Selecione o arquivo do Excel";
-
-            if (openFileDialog.ShowDialog() == DialogResult.OK)
-            {
-                caminho = openFileDialog.FileName;
-            }  
-            return caminho;
+            return AppPaths.EnsureExcelAutomationFile(aplicacao, this);
         }
 
         private void Frm_Start_Load(object sender, EventArgs e)
         {
-
         }
     }
 }

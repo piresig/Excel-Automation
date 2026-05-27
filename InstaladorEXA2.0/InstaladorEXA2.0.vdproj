@@ -2783,8 +2783,8 @@
             }
             "{1FB2D0AE-D3B9-43D4-B9DD-F88EC61E35DE}:_2404BAA4D8B54F7292EEB47CEF203744"
             {
-            "SourcePath" = "8:C:\\_RenanMP_\\Automation_API\\Autotion_SKA.xlsx"
-            "TargetName" = "8:Autotion_SKA.xlsx"
+            "SourcePath" = "8:..\\Automation_API\\Resources\\exa.xlsx"
+            "TargetName" = "8:exa.xlsx"
             "Tag" = "8:"
             "Folder" = "8:_5BD77E83D34943A0AFE79B417DBE177E"
             "Condition" = "8:"
