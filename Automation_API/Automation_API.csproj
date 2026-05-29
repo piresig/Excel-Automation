@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
   <PropertyGroup>
@@ -122,6 +122,7 @@
     <Compile Include="Domain\CircuitCurrentCalculator.cs" />
     <Compile Include="Domain\MacroGeometry.cs" />
     <Compile Include="Domain\MacroPlacement.cs" />
+    <Compile Include="Domain\MacroVariableAssignment.cs" />
     <Compile Include="Domain\ProjectConfiguration.cs" />
     <Compile Include="Domain\UserConfigurations.cs" />
     <Compile Include="Services\ExcelConfigurationStore.cs" />
@@ -131,7 +132,9 @@
     <Compile Include="Services\MacroGeometryCache.cs" />
     <Compile Include="Services\MacroGeometryCacheStore.cs" />
     <Compile Include="Services\MacroGeometryService.cs" />
+    <Compile Include="Services\MacroFileTypeResolver.cs" />
     <Compile Include="Services\MacroLayoutPlanner.cs" />
+    <Compile Include="Services\MacroVariableAnalyzer.cs" />
     <Compile Include="Services\OdaDxfConverter.cs" />
     <Compile Include="Services\OdaPathResolver.cs" />
     <Compile Include="Services\DxfGeometryReader.cs" />

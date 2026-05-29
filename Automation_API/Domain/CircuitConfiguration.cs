@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace Automation_API.Domain
 {
@@ -22,6 +23,7 @@ namespace Automation_API.Domain
         public int PositionX { get; set; }
         public int PositionY { get; set; }
         public int PageMark { get; set; }
+        public string PageTag { get; set; }
         public int PageFileType { get; set; }
         public string PageMode { get; set; }
         public string PageDescription { get; set; }
@@ -35,6 +37,7 @@ namespace Automation_API.Domain
         public double MacroMaxY { get; set; }
         public string PlacementStrategy { get; set; }
         public string LayoutCategory { get; set; }
+        public List<MacroVariableAssignment> MacroVariables { get; set; }
 
         public CircuitConfiguration()
         {
@@ -50,10 +53,12 @@ namespace Automation_API.Domain
             ComponentLibraryPath = string.Empty;
             CircuitDescription = string.Empty;
             PageMode = string.Empty;
+            PageTag = string.Empty;
             PageDescription = string.Empty;
             BookDescription = string.Empty;
             PlacementStrategy = string.Empty;
             LayoutCategory = string.Empty;
+            MacroVariables = new List<MacroVariableAssignment>();
         }
     }
 }

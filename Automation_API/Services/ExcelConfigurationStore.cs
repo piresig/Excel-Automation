@@ -6,6 +6,7 @@ using System.Globalization;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
+using System.Web.Script.Serialization;
 
 namespace Automation_API.Services
 {
@@ -135,6 +136,7 @@ namespace Automation_API.Services
                 PositionX = source.PositionX + positionXIncrement,
                 PositionY = source.PositionY + positionYIncrement,
                 PageMark = source.PageMark,
+                PageTag = source.PageTag,
                 PageFileType = source.PageFileType,
                 PageMode = source.PageMode,
                 PageDescription = source.PageDescription,
@@ -147,7 +149,8 @@ namespace Automation_API.Services
                 MacroMaxX = source.MacroMaxX,
                 MacroMaxY = source.MacroMaxY,
                 PlacementStrategy = source.PlacementStrategy,
-                LayoutCategory = source.LayoutCategory
+                LayoutCategory = source.LayoutCategory,
+                MacroVariables = CloneMacroVariables(source.MacroVariables)
             };
 
             AddCircuit(duplicated);
@@ -235,7 +238,9 @@ namespace Automation_API.Services
                 "MacroMaxY",
                 "PlacementStrategy",
                 "LayoutCategory",
-                "PageMode"
+                "PageMode",
+                "PageTag",
+                "MacroVariablesJson"
             };
 
             for (int column = 0; column < headers.Length; column++)
@@ -284,13 +289,15 @@ namespace Automation_API.Services
                 MacroMaxY = GetDouble(sheet.Cell(row, 28)),
                 PlacementStrategy = sheet.Cell(row, 29).GetString(),
                 LayoutCategory = sheet.Cell(row, 30).GetString(),
-                PageMode = sheet.Cell(row, 31).GetString()
+                PageMode = sheet.Cell(row, 31).GetString(),
+                PageTag = GetPageTag(sheet, row),
+                MacroVariables = DeserializeMacroVariables(sheet.Cell(row, 33).GetString())
             };
         }
 
         private static bool RowHasCircuitData(IXLWorksheet sheet, int row)
         {
-            for (int column = 2; column <= 31; column++)
+            for (int column = 2; column <= 33; column++)
             {
                 if (!string.IsNullOrWhiteSpace(sheet.Cell(row, column).GetString()))
                 {
@@ -334,6 +341,8 @@ namespace Automation_API.Services
             sheet.Cell(row, 29).Value = circuit.PlacementStrategy;
             sheet.Cell(row, 30).Value = circuit.LayoutCategory;
             sheet.Cell(row, 31).Value = circuit.PageMode;
+            sheet.Cell(row, 32).Value = circuit.PageTag;
+            sheet.Cell(row, 33).Value = SerializeMacroVariables(circuit.MacroVariables);
         }
 
         private void ExportAutomationSheets()
@@ -342,22 +351,56 @@ namespace Automation_API.Services
             IXLWorksheet sheet2 = workbook.Worksheet(2);
             List<CircuitConfiguration> circuits = ListCircuits();
 
-            ClearAutomationData(sheet1);
-            ClearAutomationData(sheet2);
+            int headerRow = FindAutomationHeaderRow(sheet1);
+            Dictionary<string, int> headerMap = BuildHeaderMap(sheet1, headerRow);
+            ClearAutomationData(sheet1, headerRow);
+            ClearAutomationData(sheet2, 5);
 
-            int row = 6;
+            MacroFileTypeResolver macroFileTypeResolver = new MacroFileTypeResolver();
+            int row = headerRow + 1;
             foreach (CircuitConfiguration circuit in circuits)
             {
-                sheet1.Cell(row, 1).Value = circuit.MacroName;
-                sheet1.Cell(row, 2).Value = circuit.PositionX;
-                sheet1.Cell(row, 3).Value = circuit.PositionY;
-                sheet1.Cell(row, 4).Value = circuit.PageMark;
-                sheet1.Cell(row, 5).Value = circuit.PageFileType;
-                sheet1.Cell(row, 6).Value = circuit.PageDescription;
-                sheet1.Cell(row, 7).Value = circuit.BookMark;
-                sheet1.Cell(row, 8).Value = string.Equals(circuit.PageMode, "new", StringComparison.OrdinalIgnoreCase)
-                    ? circuit.PageDescription
-                    : circuit.BookDescription;
+                bool existingPage = string.Equals(circuit.PageMode, "existing", StringComparison.OrdinalIgnoreCase);
+                string pageTag = GetEffectivePageTag(circuit);
+                int pageFileType = NormalizeExcelFileType(circuit.PageFileType);
+
+                if (!existingPage)
+                {
+                    int macroDatabaseFileType;
+                    string macroFileTypeSource;
+                    if (macroFileTypeResolver.TryResolveByMacroId(circuit.MacroId, out macroDatabaseFileType, out macroFileTypeSource))
+                    {
+                        pageFileType = NormalizeExcelFileType(macroDatabaseFileType);
+                    }
+                }
+
+                WriteAutomationValue(sheet1, headerMap, row, "#mac_name", circuit.MacroName);
+                WriteAutomationValue(sheet1, headerMap, row, "#mac_posx", circuit.PositionX);
+                WriteAutomationValue(sheet1, headerMap, row, "#mac_posy", circuit.PositionY);
+                WriteAutomationValue(sheet1, headerMap, row, "#fil_title", pageTag);
+
+                if (existingPage)
+                {
+                    WriteAutomationValue(sheet1, headerMap, row, "#fil_filetype", string.Empty);
+                    WriteAutomationValue(sheet1, headerMap, row, "#fil.tra_0.l1", string.Empty);
+                    WriteAutomationValue(sheet1, headerMap, row, "#bun_tag", string.Empty);
+                    WriteAutomationValue(sheet1, headerMap, row, "#bun.tra_0.l1", string.Empty);
+                    WriteAutomationValue(sheet1, headerMap, row, "#fol_name", string.Empty);
+                    WriteAutomationValue(sheet1, headerMap, row, "#fol.tra_0.l1", string.Empty);
+                    WriteAutomationValue(sheet1, headerMap, row, "#loc_text", string.Empty);
+                    WriteAutomationValue(sheet1, headerMap, row, "#loc.tra_0.l1", string.Empty);
+                }
+                else
+                {
+                    WriteAutomationValue(sheet1, headerMap, row, "#fil_filetype", pageFileType);
+                    WriteAutomationValue(sheet1, headerMap, row, "#fil.tra_0.l1", circuit.PageDescription);
+                    WriteAutomationValue(sheet1, headerMap, row, "#bun_tag", circuit.BookMark <= 0 ? 1 : circuit.BookMark);
+                    WriteAutomationValue(sheet1, headerMap, row, "#bun.tra_0.l1", string.IsNullOrWhiteSpace(circuit.BookDescription) ? "Default" : circuit.BookDescription);
+                }
+
+                WriteAutomationValue(sheet1, headerMap, row, "#fun_text", circuit.CircuitIdentification);
+                WriteAutomationValue(sheet1, headerMap, row, "#fun.tra_0.l1", circuit.CircuitDescription);
+                WriteMacroVariables(sheet1, headerRow, row, circuit.MacroVariables);
 
                 sheet2.Cell(row, 1).Value = circuit.MacroName;
                 sheet2.Cell(row, 2).Value = circuit.CircuitDescription;
@@ -367,23 +410,248 @@ namespace Automation_API.Services
             }
         }
 
-        private static void ClearAutomationData(IXLWorksheet sheet)
+        private static int FindAutomationHeaderRow(IXLWorksheet sheet)
         {
-            int lastRow = sheet.LastRowUsed()?.RowNumber() ?? 5;
-            if (lastRow < 6)
+            int lastRow = Math.Min(sheet.LastRowUsed()?.RowNumber() ?? 10, 50);
+            int lastColumn = Math.Min(sheet.LastColumnUsed()?.ColumnNumber() ?? 30, 200);
+            for (int row = 1; row <= lastRow; row++)
+            {
+                for (int column = 1; column <= lastColumn; column++)
+                {
+                    string value = NormalizeToken(sheet.Cell(row, column).GetString());
+                    if (string.Equals(value, "#mac_name", StringComparison.OrdinalIgnoreCase))
+                    {
+                        return row;
+                    }
+                }
+            }
+
+            return 5;
+        }
+
+        private static Dictionary<string, int> BuildHeaderMap(IXLWorksheet sheet, int headerRow)
+        {
+            Dictionary<string, int> map = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            int lastColumn = Math.Max(sheet.LastColumnUsed()?.ColumnNumber() ?? 1, 1);
+            for (int column = 1; column <= lastColumn; column++)
+            {
+                string token = NormalizeToken(sheet.Cell(headerRow, column).GetString());
+                if (!string.IsNullOrWhiteSpace(token) && token.StartsWith("#", StringComparison.Ordinal) && !map.ContainsKey(token))
+                {
+                    map[token] = column;
+                }
+            }
+
+            return map;
+        }
+
+        private static string NormalizeToken(string value)
+        {
+            return string.IsNullOrWhiteSpace(value) ? string.Empty : value.Trim();
+        }
+
+        private static void WriteAutomationValue(IXLWorksheet sheet, Dictionary<string, int> headerMap, int row, string token, object value)
+        {
+            int column;
+            if (!headerMap.TryGetValue(token, out column))
             {
                 return;
             }
 
-            sheet.Range(6, 1, lastRow, Math.Max(sheet.LastColumnUsed()?.ColumnNumber() ?? 1, 22)).Clear(XLClearOptions.Contents);
+            if (value == null || string.IsNullOrWhiteSpace(Convert.ToString(value, CultureInfo.InvariantCulture)))
+            {
+                sheet.Cell(row, column).Clear(XLClearOptions.Contents);
+                return;
+            }
+
+            // ClosedXML versions used by this project do not accept object directly in IXLCell.Value.
+            // Convert here to keep the token-based exporter compatible with .NET Framework/C# 7.3.
+            sheet.Cell(row, column).Value = Convert.ToString(value, CultureInfo.InvariantCulture);
+        }
+
+        private static void WriteMacroVariables(IXLWorksheet sheet, int headerRow, int row, List<MacroVariableAssignment> variables)
+        {
+            List<Tuple<int, int>> pairs = FindVariablePairs(sheet, headerRow);
+            if (pairs.Count == 0)
+            {
+                return;
+            }
+
+            List<MacroVariableAssignment> cleanVariables = (variables ?? new List<MacroVariableAssignment>())
+                .Where(v => v != null && IsExportableVariable(v.Name))
+                .GroupBy(v => v.Name, StringComparer.OrdinalIgnoreCase)
+                .Select(g => g.First())
+                .ToList();
+
+            for (int i = 0; i < pairs.Count; i++)
+            {
+                sheet.Cell(row, pairs[i].Item1).Clear(XLClearOptions.Contents);
+                sheet.Cell(row, pairs[i].Item2).Clear(XLClearOptions.Contents);
+            }
+
+            int count = Math.Min(cleanVariables.Count, pairs.Count);
+            for (int i = 0; i < count; i++)
+            {
+                sheet.Cell(row, pairs[i].Item1).Value = cleanVariables[i].Name;
+                sheet.Cell(row, pairs[i].Item2).Value = cleanVariables[i].Value ?? string.Empty;
+            }
+        }
+
+        private static List<Tuple<int, int>> FindVariablePairs(IXLWorksheet sheet, int headerRow)
+        {
+            List<Tuple<int, int>> pairs = new List<Tuple<int, int>>();
+            int lastColumn = Math.Max(sheet.LastColumnUsed()?.ColumnNumber() ?? 1, 1);
+            for (int column = 1; column < lastColumn; column++)
+            {
+                string current = NormalizeToken(sheet.Cell(headerRow, column).GetString()).ToLowerInvariant();
+                string next = NormalizeToken(sheet.Cell(headerRow, column + 1).GetString()).ToLowerInvariant();
+                if (current.StartsWith("#mac_var_name", StringComparison.OrdinalIgnoreCase)
+                    && next.StartsWith("#mac_var_value", StringComparison.OrdinalIgnoreCase))
+                {
+                    pairs.Add(Tuple.Create(column, column + 1));
+                    column++;
+                }
+            }
+
+            return pairs;
+        }
+
+        private static bool IsExportableVariable(string name)
+        {
+            if (string.IsNullOrWhiteSpace(name)) return false;
+            string variable = name.Trim();
+            if (!variable.StartsWith("%", StringComparison.Ordinal) || !variable.EndsWith("%", StringComparison.Ordinal)) return false;
+            if (variable.StartsWith("%%", StringComparison.Ordinal)) return false;
+            if (variable.IndexOf("%<", StringComparison.Ordinal) >= 0 || variable.IndexOf(">%", StringComparison.Ordinal) >= 0) return false;
+            if (string.Equals(variable, "%WHITESPACE%", StringComparison.OrdinalIgnoreCase)) return false;
+            if (string.Equals(variable, "%%WHITESPACE%%", StringComparison.OrdinalIgnoreCase)) return false;
+            string inner = variable.Substring(1, variable.Length - 2);
+            return inner.Any(char.IsLetterOrDigit);
+        }
+
+        private static string GetPageTag(IXLWorksheet sheet, int row)
+        {
+            string tag = sheet.Cell(row, 32).GetString();
+            if (!string.IsNullOrWhiteSpace(tag))
+            {
+                return tag.Trim();
+            }
+
+            int mark = GetInt(sheet.Cell(row, 18));
+            return FormatPageTag(mark);
+        }
+
+        private static string GetEffectivePageTag(CircuitConfiguration circuit)
+        {
+            if (circuit == null)
+            {
+                return string.Empty;
+            }
+
+            if (!string.IsNullOrWhiteSpace(circuit.PageTag))
+            {
+                return circuit.PageTag.Trim();
+            }
+
+            return FormatPageTag(circuit.PageMark);
+        }
+
+        private static string FormatPageTag(int mark)
+        {
+            if (mark <= 0)
+            {
+                return string.Empty;
+            }
+
+            return mark.ToString("00", CultureInfo.InvariantCulture);
+        }
+
+        private static int NormalizeExcelFileType(int fileType)
+        {
+            switch (fileType)
+            {
+                case 0:
+                case 1:
+                case 5:
+                case 9:
+                case 12:
+                    return fileType;
+                default:
+                    return 0;
+            }
+        }
+
+        private static void ClearAutomationData(IXLWorksheet sheet, int headerRow)
+        {
+            int lastRow = sheet.LastRowUsed()?.RowNumber() ?? headerRow;
+            if (lastRow <= headerRow)
+            {
+                return;
+            }
+
+            int lastColumn = Math.Max(sheet.LastColumnUsed()?.ColumnNumber() ?? 1, 1);
+            sheet.Range(headerRow + 1, 1, lastRow, lastColumn).Clear(XLClearOptions.Contents);
+        }
+
+        private static string SerializeMacroVariables(List<MacroVariableAssignment> variables)
+        {
+            List<MacroVariableAssignment> clean = (variables ?? new List<MacroVariableAssignment>())
+                .Where(v => v != null && IsExportableVariable(v.Name))
+                .ToList();
+            if (clean.Count == 0)
+            {
+                return string.Empty;
+            }
+
+            return new JavaScriptSerializer().Serialize(clean);
+        }
+
+        private static List<MacroVariableAssignment> DeserializeMacroVariables(string json)
+        {
+            if (string.IsNullOrWhiteSpace(json))
+            {
+                return new List<MacroVariableAssignment>();
+            }
+
+            try
+            {
+                List<MacroVariableAssignment> values = new JavaScriptSerializer().Deserialize<List<MacroVariableAssignment>>(json);
+                return (values ?? new List<MacroVariableAssignment>())
+                    .Where(v => v != null && IsExportableVariable(v.Name))
+                    .ToList();
+            }
+            catch
+            {
+                return new List<MacroVariableAssignment>();
+            }
+        }
+
+        private static List<MacroVariableAssignment> CloneMacroVariables(List<MacroVariableAssignment> variables)
+        {
+            return (variables ?? new List<MacroVariableAssignment>())
+                .Where(v => v != null)
+                .Select(v => new MacroVariableAssignment
+                {
+                    Name = v.Name,
+                    Value = v.Value,
+                    Source = v.Source,
+                    EntityType = v.EntityType,
+                    Handle = v.Handle,
+                    Layer = v.Layer,
+                    Line = v.Line,
+                    IsSavedOnly = v.IsSavedOnly,
+                    Warning = v.Warning
+                })
+                .ToList();
         }
 
         private static List<ExcelAutomationPreviewRow> ReadPreviewRows(IXLWorksheet sheet, int maxColumns)
         {
             List<ExcelAutomationPreviewRow> rows = new List<ExcelAutomationPreviewRow>();
-            int lastRow = sheet.LastRowUsed()?.RowNumber() ?? 5;
+            int headerRow = FindAutomationHeaderRow(sheet);
+            int lastRow = sheet.LastRowUsed()?.RowNumber() ?? headerRow;
 
-            for (int row = 6; row <= lastRow; row++)
+            for (int row = headerRow + 1; row <= lastRow; row++)
             {
                 bool hasValue = false;
                 List<string> values = new List<string>();
@@ -435,7 +703,7 @@ namespace Automation_API.Services
         private static Guid CreateLegacyCircuitId(IXLWorksheet sheet, int row)
         {
             string raw = "EXA-LEGACY|" + row.ToString(CultureInfo.InvariantCulture) + "|";
-            for (int column = 2; column <= 31; column++)
+            for (int column = 2; column <= 33; column++)
             {
                 raw += sheet.Cell(row, column).GetString() + "|";
             }

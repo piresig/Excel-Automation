@@ -91,6 +91,8 @@ namespace Automation_API.Services
                 case "analyzeMacroGeometry":
                 case "analyzeSelectedMacroGeometry":
                     return AnalyzeMacroGeometry(request.Payload);
+                case "analyzeMacroVariables":
+                    return AnalyzeMacroVariables(request.Payload);
                 case "saveProject":
                     return SaveProject(request.Payload);
                 case "addCircuit":
@@ -695,6 +697,7 @@ namespace Automation_API.Services
                         PositionX = source.PositionX,
                         PositionY = source.PositionY,
                         PageMark = source.PageMark,
+                        PageTag = source.PageTag,
                         PageFileType = source.PageFileType,
                         PageMode = source.PageMode,
                         PageDescription = source.PageDescription,
@@ -707,7 +710,8 @@ namespace Automation_API.Services
                         MacroMaxX = source.MacroMaxX,
                         MacroMaxY = source.MacroMaxY,
                         PlacementStrategy = source.PlacementStrategy,
-                        LayoutCategory = source.LayoutCategory
+                        LayoutCategory = source.LayoutCategory,
+                        MacroVariables = CloneMacroVariables(source.MacroVariables)
                     };
 
                     ApplyAutomaticPositionIfNeeded(circuits, duplicated, new CircuitDto
@@ -765,6 +769,7 @@ namespace Automation_API.Services
                             BookMark = 1,
                             BookDescription = "Auto",
                             PageMark = 1,
+                            PageTag = "01",
                             PageFileType = selection.FileType,
                             PageDescription = "Auto"
                         };
@@ -813,12 +818,13 @@ namespace Automation_API.Services
                 pages = pages.Select(p => new
                 {
                     mark = p.Mark,
+                    tag = string.IsNullOrWhiteSpace(p.Tag) ? FormatPageTag(p.Mark) : p.Tag,
                     description = p.Description,
                     fileType = p.FileType,
                     fileTypeName = GetFileTypeName(p.FileType),
                     label = string.IsNullOrWhiteSpace(p.Description)
-                        ? p.Mark.ToString(CultureInfo.InvariantCulture)
-                        : p.Description + " (" + p.Mark.ToString(CultureInfo.InvariantCulture) + ")"
+                        ? (string.IsNullOrWhiteSpace(p.Tag) ? FormatPageTag(p.Mark) : p.Tag)
+                        : p.Description + " (" + (string.IsNullOrWhiteSpace(p.Tag) ? FormatPageTag(p.Mark) : p.Tag) + ")"
                 }).ToList()
             };
         }
@@ -853,6 +859,22 @@ namespace Automation_API.Services
                 : ConvertPayload<UserConfigurations>(payload);
             UserConfigurationsStore store = new UserConfigurationsStore();
             return store.Validate(configurations);
+        }
+
+        private object AnalyzeMacroVariables(object payload)
+        {
+            MacroGeometryDto dto = ConvertPayload<MacroGeometryDto>(payload);
+            MacroVariableAnalysisResult result = new MacroVariableAnalyzer().Analyze(dto.MacroId, dto.MacroName);
+            return new
+            {
+                success = result.Success,
+                structuredEwgAnalysisAvailable = result.StructuredEwgAnalysisAvailable,
+                macroFile = result.MacroFile,
+                drawingFile = result.DrawingFile,
+                variables = result.Variables,
+                warnings = result.Warnings,
+                logs = result.Logs
+            };
         }
 
         private object AnalyzeMacroGeometry(object payload)
@@ -1366,10 +1388,20 @@ namespace Automation_API.Services
 
             if (string.Equals(dto.PageMode, "new", StringComparison.OrdinalIgnoreCase))
             {
+                int macroDatabaseFileType;
+                string macroFileTypeSource;
+                MacroFileTypeResolver macroFileTypeResolver = new MacroFileTypeResolver();
+                if (macroFileTypeResolver.TryResolveByMacroId(dto.MacroId, out macroDatabaseFileType, out macroFileTypeSource))
+                {
+                    dto.PageFileType = NormalizeFileType(macroDatabaseFileType);
+                }
+
                 if (dto.PageMark <= 0)
                 {
                     dto.PageMark = GetNextPageMark(dto.PageFileType);
                 }
+
+                dto.PageTag = FormatPageTag(dto.PageMark);
 
                 if (string.IsNullOrWhiteSpace(dto.PageDescription))
                 {
@@ -1381,20 +1413,44 @@ namespace Automation_API.Services
                 return;
             }
 
-            if (dto.PageMark <= 0)
+            List<ProjectPageInfo> pages = GetProjectPageInfos();
+            ProjectPageInfo selected = null;
+
+            if (!string.IsNullOrWhiteSpace(dto.PageTag))
             {
-                throw new InvalidOperationException("Select a project page.");
+                string requestedTag = dto.PageTag.Trim();
+                selected = pages.FirstOrDefault(p => string.Equals(p.Tag, requestedTag, StringComparison.OrdinalIgnoreCase));
             }
+
+            if (selected == null && dto.PageMark > 0)
+            {
+                selected = pages.FirstOrDefault(p => p.Mark == dto.PageMark && p.FileType == dto.PageFileType)
+                    ?? pages.FirstOrDefault(p => p.Mark == dto.PageMark);
+            }
+
+            if (selected == null)
+            {
+                throw new InvalidOperationException("Select a valid project page.");
+            }
+
+            dto.PageMark = selected.Mark;
+            dto.PageTag = string.IsNullOrWhiteSpace(selected.Tag) ? FormatPageTag(selected.Mark) : selected.Tag;
+            dto.PageFileType = NormalizeFileType(selected.FileType);
 
             if (string.IsNullOrWhiteSpace(dto.PageDescription))
             {
-                ProjectPageInfo selected = GetProjectPageInfos()
-                    .FirstOrDefault(p => p.Mark == dto.PageMark && p.FileType == dto.PageFileType);
-                if (selected != null)
-                {
-                    dto.PageDescription = selected.Description;
-                }
+                dto.PageDescription = selected.Description;
             }
+        }
+
+        private static string FormatPageTag(int mark)
+        {
+            if (mark <= 0)
+            {
+                return string.Empty;
+            }
+
+            return mark.ToString("00", CultureInfo.InvariantCulture);
         }
 
         private int GetNextPageMark(int fileType)
@@ -1479,7 +1535,7 @@ namespace Automation_API.Services
 
             return result
                 .Where(p => p.Mark > 0)
-                .GroupBy(p => new { p.Mark, p.FileType })
+                .GroupBy(p => new { p.Tag, p.Mark, p.FileType })
                 .Select(g => g.First())
                 .OrderBy(p => p.FileType)
                 .ThenBy(p => p.Mark)
@@ -1494,17 +1550,28 @@ namespace Automation_API.Services
             }
 
             EwErrorCode errorCode;
-            int mark = file.getTagNumber(out errorCode);
-            if (errorCode != EwErrorCode.EW_NO_ERROR || mark <= 0)
+            string tag = file.getTag(out errorCode);
+            if (errorCode != EwErrorCode.EW_NO_ERROR)
             {
-                string tag = file.getTag(out errorCode);
-                int.TryParse(tag, NumberStyles.Integer, CultureInfo.InvariantCulture, out mark);
+                tag = string.Empty;
+            }
+
+            int mark = file.getTagNumber(out errorCode);
+            if ((errorCode != EwErrorCode.EW_NO_ERROR || mark <= 0) && !string.IsNullOrWhiteSpace(tag))
+            {
+                int.TryParse(tag.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out mark);
+            }
+
+            if (string.IsNullOrWhiteSpace(tag))
+            {
+                tag = FormatPageTag(mark);
             }
 
             int fileType = (int)file.getFileType();
             result.Add(new ProjectPageInfo
             {
                 Mark = mark,
+                Tag = tag,
                 FileType = NormalizeFileType(fileType),
                 Description = SafeGetFileDescription(file)
             });
@@ -2195,11 +2262,13 @@ namespace Automation_API.Services
                 PositionX = dto.PositionX,
                 PositionY = dto.PositionY,
                 PageMark = dto.PageMark <= 0 ? 1 : dto.PageMark,
+                PageTag = Safe(dto.PageTag),
                 PageFileType = NormalizeFileType(dto.PageFileType),
                 PageMode = Safe(dto.PageMode),
                 PageDescription = Safe(dto.PageDescription),
                 BookMark = dto.BookMark <= 0 ? 1 : dto.BookMark,
-                BookDescription = Safe(dto.BookDescription)
+                BookDescription = Safe(dto.BookDescription),
+                MacroVariables = CloneMacroVariables(dto.MacroVariables)
             };
 
             ApplyManufacturerSuggestion(circuit);
@@ -2606,11 +2675,13 @@ namespace Automation_API.Services
                 PositionX = source.PositionX,
                 PositionY = source.PositionY,
                 PageMark = source.PageMark,
+                PageTag = source.PageTag,
                 PageFileType = source.PageFileType,
                 PageMode = source.PageMode,
                 PageDescription = source.PageDescription,
                 BookMark = source.BookMark,
-                BookDescription = source.BookDescription
+                BookDescription = source.BookDescription,
+                MacroVariables = CloneMacroVariables(source.MacroVariables)
             };
         }
 
@@ -2622,9 +2693,29 @@ namespace Automation_API.Services
             if (circuit.PositionX > maxX || circuit.PositionY > maxY)
             {
                 circuit.PageMark = circuit.PageMark <= 0 ? 2 : circuit.PageMark + 1;
+                circuit.PageTag = FormatPageTag(circuit.PageMark);
                 circuit.PositionX = 20;
                 circuit.PositionY = 20;
             }
+        }
+
+        private static List<MacroVariableAssignment> CloneMacroVariables(List<MacroVariableAssignment> variables)
+        {
+            return (variables ?? new List<MacroVariableAssignment>())
+                .Where(v => v != null)
+                .Select(v => new MacroVariableAssignment
+                {
+                    Name = Safe(v.Name),
+                    Value = Safe(v.Value),
+                    Source = Safe(v.Source),
+                    EntityType = Safe(v.EntityType),
+                    Handle = Safe(v.Handle),
+                    Layer = Safe(v.Layer),
+                    Line = v.Line,
+                    IsSavedOnly = v.IsSavedOnly,
+                    Warning = Safe(v.Warning)
+                })
+                .ToList();
         }
 
         private T ConvertPayload<T>(object payload) where T : new()
@@ -2692,6 +2783,7 @@ namespace Automation_API.Services
         private class ProjectPageInfo
         {
             public int Mark { get; set; }
+            public string Tag { get; set; }
             public int FileType { get; set; }
             public string Description { get; set; }
         }
@@ -2837,12 +2929,14 @@ namespace Automation_API.Services
             public string PositionMode { get; set; }
             public string PageMode { get; set; }
             public int PageMark { get; set; }
+            public string PageTag { get; set; }
             public int PageFileType { get; set; }
             public string PageDescription { get; set; }
             public int BookMark { get; set; }
             public string BookDescription { get; set; }
             public int Quantity { get; set; }
             public string PartialFitDecision { get; set; }
+            public List<MacroVariableAssignment> MacroVariables { get; set; }
         }
     }
 }

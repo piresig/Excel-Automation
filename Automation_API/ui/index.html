@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SKA - Excel Automation</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="start-screen" id="startScreen">
+    <section class="start-card" aria-labelledby="startTitle">
+      <div class="start-logos">
+        <img src="images/skalogo.png" alt="SKA" />
+        <span></span>
+        <img src="images/swelogo.png" alt="SOLIDWORKS Electrical" />
+      </div>
+
+      <div class="start-heading">
+        <h1 id="startTitle">Hello</h1>
+        <p>Select one option to continue</p>
+      </div>
+
+      <div class="start-actions" aria-label="Project actions">
+        <button type="button" class="start-option active" id="createProjectBtn">
+          <span class="option-icon">+</span>
+          <span>
+            <strong>Create Project</strong>
+            <small>Start a new electrical project from scratch</small>
+          </span>
+          <b>&rsaquo;</b>
+        </button>
+
+        <button type="button" class="start-option" id="modifyProjectBtn">
+          <span class="option-icon">[]</span>
+          <span>
+            <strong>Modify Existing Project</strong>
+            <small>Open and edit an existing electrical project</small>
+          </span>
+          <b>&rsaquo;</b>
+        </button>
+
+        <button type="button" class="start-option" id="importProjectArchiveBtn">
+          <span class="option-icon">^</span>
+          <span>
+            <strong>Import Project</strong>
+            <small>Import a project from a .tewzip archive</small>
+          </span>
+          <b>&rsaquo;</b>
+        </button>
+      </div>
+
+      <p class="start-footer">SKA - Excel Automation</p>
+    </section>
+  </main>
+
+  <div class="app-shell" id="configApp" hidden>
+    <header class="project-settings">
+      <div class="project-title">
+        <span class="eyebrow">SKA - Excel Automation</span>
+        <strong id="sweProjectName">No project detected</strong>
+        <small id="sweProjectId">Open or select a project in SOLIDWORKS Electrical</small>
+      </div>
+
+      <form id="projectForm" class="settings-form">
+        <input id="projectName" type="hidden" value="Default" />
+        <label>
+          Control voltage
+          <input id="commandVoltage" type="number" min="0" step="0.01" placeholder="24" />
+        </label>
+        <label>
+          Power voltage
+          <input id="powerVoltage" type="number" min="0" step="0.01" placeholder="380" />
+        </label>
+        <button type="submit" class="primary">Save Voltages</button>
+      </form>
+    </header>
+
+    <main class="main-grid">
+      <aside class="local-nav" aria-label="Configuration sections">
+        <button class="nav-item active" data-section="project">Project Settings</button>
+        <button class="nav-item" data-section="circuits">Circuit List</button>
+        <button class="nav-item" data-section="pages">Page List</button>
+        <button class="nav-item" data-section="import">Excel Automation</button>
+        <button class="nav-item" data-section="configurations">Configurations</button>
+        <button class="ghost full-width" id="backToStartBtn">Back to Projects</button>
+      </aside>
+
+      <section class="content-panel">
+        <section class="section visible" id="section-project">
+          <div class="panel-header">
+            <div>
+              <h1>Macros</h1>
+              <p class="muted">Add, duplicate, remove, and filter the macros that will be written to the Excel Automation file.</p>
+            </div>
+            <div class="summary-row">
+              <span><b id="metricCircuits">0</b> macros</span>
+              <span><b id="metricPower">0 W</b> total load</span>
+              <span><b id="metricPending">0</b> pending</span>
+            </div>
+          </div>
+
+          <div class="toolbar">
+            <button class="primary" id="openAddMacroBtn">Add Macro</button>
+            <button class="ghost" id="editMacroBtn" disabled>Edit Macro</button>
+            <button class="danger" id="removeSelectedBtn">Remove Macro</button>
+            <button class="ghost" id="duplicateBtn">Duplicate Macro</button>
+            <input id="filterInput" type="search" placeholder="Filter macro by name..." />
+          </div>
+
+          <div class="selection-line">
+            <label class="checkline"><input type="checkbox" id="selectAllCircuits" /> Select all</label>
+            <span id="selectionCount">0 selected</span>
+          </div>
+
+          <div class="macro-list" id="macroList">
+            <div class="empty-card">No macros configured.</div>
+          </div>
+        </section>
+
+        <section class="section" id="section-circuits">
+          <div class="panel-header">
+            <div>
+              <h1>Circuit List</h1>
+              <p class="muted">Circuits created in this configuration.</p>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th></th>
+                  <th>Macro/Circuit ID</th>
+                  <th>Macro Name</th>
+                  <th>Macro Description</th>
+                  <th>Load Power</th>
+                </tr>
+              </thead>
+              <tbody id="circuitsBody">
+                <tr><td colspan="5" class="empty">No circuits configured.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="section" id="section-pages">
+          <div class="panel-header">
+            <div>
+              <h1>Page List</h1>
+              <p class="muted">Pages and the macros placed on each page.</p>
+            </div>
+          </div>
+          <div class="pages-list" id="pagesList">
+            <div class="empty-card">No pages calculated.</div>
+          </div>
+        </section>
+
+        <section class="section" id="section-import">
+          <div class="panel-header">
+            <div>
+              <h1>Excel Automation</h1>
+              <p class="muted">Write the default spreadsheet and run the SOLIDWORKS Electrical Excel Automation API.</p>
+            </div>
+          </div>
+          <div class="import-box">
+            <button class="ghost large" id="previewExcelBtn" type="button">Preview Excel</button>
+            <button class="primary large" id="importBtn">Run Excel Automation</button>
+            <pre id="importLog">Waiting to run...</pre>
+          </div>
+          <div class="preview-panel">
+            <div class="panel-header compact">
+              <div>
+                <h2>Excel Preview</h2>
+                <p class="muted" id="previewPath">Preview not generated yet.</p>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="preview-table">
+                <thead>
+                  <tr>
+                    <th>Row</th>
+                    <th>A #mac_name</th>
+                    <th>B #mac_posx</th>
+                    <th>C #mac_posy</th>
+                    <th>D #fil_title</th>
+                    <th>E #fil_filetype</th>
+                    <th>F #fil.tra_0.l1</th>
+                    <th>G #bun_tag</th>
+                    <th>H #bun.tra_0.l1</th>
+                    <th>I #fol_name</th>
+                    <th>J #fol.tra_0.l1</th>
+                  </tr>
+                </thead>
+                <tbody id="excelPreviewBody">
+                  <tr><td colspan="11" class="empty">No preview generated.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <section class="section" id="section-configurations">
+          <div class="panel-header">
+            <div>
+              <h1>Configurations</h1>
+              <p class="muted">System settings used by macro geometry analysis and automatic placement.</p>
+            </div>
+          </div>
+          <form id="configurationsForm" class="config-grid">
+            <label class="span-2">
+              Application Data Folder
+              <input id="configApplicationDataFolder" placeholder="C:\ProgramData\SOLIDWORKS Electrical" />
+            </label>
+            <label class="checkline span-2">
+              <input id="configUseFullPageAutomatically" type="checkbox" checked />
+              Use full page automatically
+            </label>
+            <label class="checkline span-2">
+              <input id="configUseCustomUsableArea" type="checkbox" />
+              Advanced: define custom usable area
+            </label>
+            <label class="custom-area-field">Usable Min X<input id="configUsableMinX" type="number" step="0.01" /></label>
+            <label class="custom-area-field">Usable Min Y<input id="configUsableMinY" type="number" step="0.01" /></label>
+            <label class="custom-area-field">Usable Max X<input id="configUsableMaxX" type="number" step="0.01" /></label>
+            <label class="custom-area-field">Usable Max Y<input id="configUsableMaxY" type="number" step="0.01" /></label>
+            <div class="span-2 toolbar">
+              <button type="submit" class="primary">Save Configurations</button>
+              <button type="button" class="ghost" id="validateConfigurationsBtn">Validate Folder</button>
+            </div>
+            <div class="span-2 validation-status" id="configurationValidation">
+              <span id="applicationDataFolderStatus">Application Data Folder: not validated</span>
+              <span id="macroFolderStatus">Macro Folder: not validated</span>
+            </div>
+          </form>
+        </section>
+      </section>
+    </main>
+  </div>
+
+  <div class="modal-backdrop" id="macroModal" hidden>
+    <form class="modal" id="macroForm">
+      <div class="modal-header">
+        <div>
+          <span class="eyebrow" id="macroModalEyebrow">Add Macro</span>
+          <h2 id="macroModalTitle">Macro configuration</h2>
+        </div>
+        <button type="button" class="icon-btn" id="closeMacroModal">&times;</button>
+      </div>
+
+      <div class="page-choice">
+        <label class="checkline">
+          <input type="checkbox" id="insertNewPage" checked />
+          Insert into a new page
+        </label>
+        <label class="checkline">
+          <input type="checkbox" id="insertExistingPage" />
+          Insert into an existing page
+        </label>
+      </div>
+
+      <div class="modal-grid">
+        <label>
+          Macro/Circuit ID
+          <input id="modalMacroId" type="number" min="1" step="1" placeholder="Automatic" />
+        </label>
+        <label>
+          Macro Name
+          <div class="input-action">
+            <input id="modalMacroName" placeholder="Select a macro from the library" />
+            <button type="button" class="ghost" id="selectMacroBtn">Library</button>
+          </div>
+        </label>
+        <label class="span-2">
+          Macro Description
+          <input id="modalDescription" placeholder="Motor starter, panel command, safety relay..." />
+        </label>
+        <label>
+          Load Power
+          <input id="modalLoadPower" type="number" min="0" step="0.01" placeholder="1500" />
+        </label>
+        <label>
+          Quantity
+          <input id="modalQuantity" type="number" min="1" step="1" value="1" />
+        </label>
+        <label class="checkline span-2">
+          <input id="manualPositionToggle" type="checkbox" />
+          Advanced: manual position
+        </label>
+        <label class="manual-position-field" hidden>
+          Position X
+          <input id="modalPositionX" type="number" step="1" placeholder="20" />
+        </label>
+        <label class="manual-position-field" hidden>
+          Position Y
+          <input id="modalPositionY" type="number" step="1" placeholder="20" />
+        </label>
+        <label id="fileTypeField" hidden>
+          File Type
+          <select id="modalFileType">
+            <option value="0" selected>Schematic</option>
+            <option value="1">Line Diagram</option>
+            <option value="5">Cover Page</option>
+            <option value="9">2D Layout</option>
+            <option value="12">Scheme mixed</option>
+          </select>
+        </label>
+        <label class="span-2" id="existingPageField">
+          Project Page
+          <select id="modalExistingPage"></select>
+        </label>
+        <label id="newPageMarkField" hidden>
+          New Page Number
+          <input id="modalPage" type="number" min="1" step="1" placeholder="Automatic" />
+        </label>
+        <label class="span-2" id="pageDescriptionField" hidden>
+          New Page Description
+          <input id="modalPageDescription" placeholder="Enter the new page description..." />
+        </label>
+      </div>
+
+      <div class="variables-panel">
+        <div>
+          <strong>Smart placement</strong>
+          <p class="muted" id="macroPlacementInfo">Select a macro to analyze geometry and calculate automatic placement.</p>
+        </div>
+        <div id="macroVariables" class="variable-list">
+          <div class="variable-row">
+            <input placeholder="Variable name" disabled />
+            <input placeholder="Value" disabled />
+            <button type="button" class="ghost" disabled>Component Library</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="ghost" id="cancelMacroBtn">Cancel</button>
+        <button type="submit" class="primary" id="macroSubmitBtn">Add Macro</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="modal-backdrop" id="partialFitModal" hidden>
+    <div class="modal small-modal">
+      <div class="modal-header">
+        <div>
+          <span class="eyebrow">Partial fit</span>
+          <h2>Choose how to continue</h2>
+        </div>
+      </div>
+      <p class="muted" id="partialFitMessage"></p>
+      <div class="modal-actions">
+        <button type="button" class="primary" id="partialFitSplitBtn">Create new page for the rest</button>
+        <button type="button" class="ghost" id="partialFitOnlyBtn">Adjust to maximum fit</button>
+        <button type="button" class="danger" id="partialFitCancelBtn">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" hidden></div>
+  <script src="app.js"></script>
+</body>
+</html>
