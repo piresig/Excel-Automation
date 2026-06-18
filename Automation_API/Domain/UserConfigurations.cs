@@ -23,6 +23,8 @@ namespace Automation_API.Domain
         public double CalibrationOffsetX { get; set; }
         public double CalibrationOffsetY { get; set; }
 
+        public string DefaultSchematicTitleBlock { get; set; }
+
         public static UserConfigurations CreateDefault()
         {
             return new UserConfigurations
@@ -41,7 +43,8 @@ namespace Automation_API.Domain
                 GapX = 20,
                 GapY = 20,
                 CalibrationOffsetX = 0,
-                CalibrationOffsetY = 0
+                CalibrationOffsetY = 0,
+                DefaultSchematicTitleBlock = string.Empty
             };
         }
     }
@@ -55,5 +58,6 @@ namespace Automation_API.Domain
         public double UsableMinY { get; set; }
         public double UsableMaxX { get; set; }
         public double UsableMaxY { get; set; }
+        public string DefaultSchematicTitleBlock { get; set; }
     }
 }

@@ -1,8 +1,11 @@
 using System;
 using System.Collections.Generic;
+using System.Data.SQLite;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Reflection;
+using System.Text.RegularExpressions;
 using System.Windows.Forms;
 using System.Web.Script.Serialization;
 using Automation_API.Comandos;
@@ -82,6 +85,20 @@ namespace Automation_API.Services
                     return GetState();
                 case "getProjectPages":
                     return GetProjectPages();
+                case "generatePageLayoutPreview":
+                    return GeneratePageLayoutPreview(request.Payload);
+                case "diagnoseBusWireAlignment":
+                    return DiagnoseBusWireAlignment(request.Payload);
+                case "diagnoseMotorStarterFeederPattern":
+                    return DiagnoseMotorStarterFeederPattern(request.Payload);
+                case "diagnoseSqlBusPlacement":
+                    return DiagnoseSqlBusPlacement(request.Payload);
+                case "calibrateSqlBusMacroAnchors":
+                    return CalibrateSqlBusMacroAnchors(request.Payload);
+                case "resolvePageDrawingPath":
+                    return ResolvePageDrawingPath(request.Payload);
+                case "discoverPageDrawingApi":
+                    return DiscoverPageDrawingApi();
                 case "getUserConfigurations":
                     return GetUserConfigurations();
                 case "saveUserConfigurations":
@@ -93,6 +110,34 @@ namespace Automation_API.Services
                     return AnalyzeMacroGeometry(request.Payload);
                 case "analyzeMacroVariables":
                     return AnalyzeMacroVariables(request.Payload);
+                case "diagnoseMacro":
+                    return DiagnoseMacro(request.Payload);
+                case "auditRstDetection":
+                    return AuditRstDetection(request.Payload);
+                case "auditProjectRstSqlBus":
+                    return AuditProjectRstSqlBus(request.Payload);
+                case "diagnoseSymbolPreview":
+                    return DiagnoseSymbolPreview(request.Payload);
+                case "generateSymbolPreview":
+                    return GenerateSymbolPreview(request.Payload);
+                case "buildMacroComponentSlots":
+                    return BuildMacroComponentSlots(request.Payload);
+                case "searchManufacturerParts":
+                    return SearchManufacturerParts(request.Payload);
+                case "searchManufacturerPartLibrary":
+                    return SearchManufacturerPartLibrary(request.Payload);
+                case "getManufacturerPartLibraryFacets":
+                    return GetManufacturerPartLibraryFacets(request.Payload);
+                case "applyManufacturerPartFromLibrary":
+                    return ApplyManufacturerPartFromLibrary(request.Payload);
+                case "discoverManufacturerPartApi":
+                    return DiscoverManufacturerPartApi();
+                case "testManufacturerPartApiCall":
+                    return TestManufacturerPartApiCall(request.Payload);
+                case "testManufacturerCatalogConnection":
+                    return TestManufacturerCatalogConnection();
+                case "openManufacturerPartLibrary":
+                    return OpenManufacturerPartLibrary();
                 case "saveProject":
                     return SaveProject(request.Payload);
                 case "addCircuit":
@@ -492,8 +537,11 @@ namespace Automation_API.Services
             {
                 ProjectConfiguration project = store.LoadProjectConfiguration();
                 ResolvePageSelection(dto);
+                ValidateSelectedPlacementPlanForSave(dto);
                 CircuitConfiguration circuit = ToCircuit(dto, project, null);
-                SingleMacroPlacementPlan placement = ApplyAutomaticPositionIfNeeded(store.ListCircuits(), circuit, dto);
+                SingleMacroPlacementPlan placement = IsSqlBusPlacementMode(dto)
+                    ? (ApplySqlBusPlacementIfRequested(circuit, dto) ?? ApplyAutomaticPositionIfNeeded(store.ListCircuits(), circuit, dto))
+                    : (ApplySelectedPlacementPlanHead(circuit) ?? ApplyAutomaticPositionIfNeeded(store.ListCircuits(), circuit, dto));
                 store.AddCircuit(circuit);
                 store.Save();
                 return new
@@ -512,7 +560,38 @@ namespace Automation_API.Services
             {
                 ProjectConfiguration project = store.LoadProjectConfiguration();
                 ResolvePageSelection(dto);
+                ValidateSelectedPlacementPlanForSave(dto);
                 CircuitConfiguration template = ToCircuit(dto, project, null);
+                if (IsSqlBusPlacementMode(dto))
+                {
+                    ApplySqlBusPlacementIfRequested(template, dto);
+                    store.AddCircuit(template);
+                    store.Save();
+                    return new
+                    {
+                        status = "SUCCESS",
+                        sqlBusPlacement = true,
+                        insertedQuantity = 1,
+                        skippedQuantity = 0,
+                        remainingQuantity = 0,
+                        state = GetState()
+                    };
+                }
+                if (SelectedPlacementPlanValidator.RequiresSelectedPlan(template.OverflowHandlingMode))
+                {
+                    int insertedFromSelectedPlan = AddCircuitsFromSelectedPlacementPlan(store, template);
+                    store.Save();
+                    LogSelectedPlacementPlan("accepted-replicate", template, insertedFromSelectedPlan);
+                    return new
+                    {
+                        status = "SUCCESS",
+                        selectedPlacementPlan = true,
+                        insertedQuantity = insertedFromSelectedPlan,
+                        skippedQuantity = 0,
+                        remainingQuantity = 0,
+                        state = GetState()
+                    };
+                }
 
                 MacroGeometryResult geometryResult = new MacroGeometryService().GetGeometryByMacroId(template.MacroId, template.MacroName);
                 if (!geometryResult.Success || geometryResult.Geometry == null)
@@ -628,11 +707,14 @@ namespace Automation_API.Services
                 }
 
                 ResolvePageSelection(dto);
+                ValidateSelectedPlacementPlanForSave(dto);
                 CircuitConfiguration updated = ToCircuit(dto, project, current.Id);
                 List<CircuitConfiguration> existing = store.ListCircuits()
                     .Where(c => c.Id != current.Id)
                     .ToList();
-                SingleMacroPlacementPlan placement = ApplyAutomaticPositionIfNeeded(existing, updated, dto);
+                SingleMacroPlacementPlan placement = IsSqlBusPlacementMode(dto)
+                    ? (ApplySqlBusPlacementIfRequested(updated, dto) ?? ApplyAutomaticPositionIfNeeded(existing, updated, dto))
+                    : (ApplySelectedPlacementPlanHead(updated) ?? ApplyAutomaticPositionIfNeeded(existing, updated, dto));
                 store.UpdateCircuit(updated);
                 store.Save();
                 return new
@@ -711,6 +793,16 @@ namespace Automation_API.Services
                         MacroMaxY = source.MacroMaxY,
                         PlacementStrategy = source.PlacementStrategy,
                         LayoutCategory = source.LayoutCategory,
+                        PlacementSource = source.PlacementSource,
+                        SqlPlacementOffsetX = source.SqlPlacementOffsetX,
+                        SqlPlacementOffsetY = source.SqlPlacementOffsetY,
+                        SqlPlacementDiagnosticJson = source.SqlPlacementDiagnosticJson,
+                        Quantity = source.Quantity,
+                        OverflowHandlingMode = source.OverflowHandlingMode,
+                        SelectedPlacementPlan = CloneSelectedPlacementPlan(source.SelectedPlacementPlan),
+                        SelectedPlacementPlanVersion = source.SelectedPlacementPlanVersion,
+                        SelectedPlacementPlanGeneratedAt = source.SelectedPlacementPlanGeneratedAt,
+                        ImportStatus = "Pending",
                         MacroVariables = CloneMacroVariables(source.MacroVariables)
                     };
 
@@ -771,7 +863,9 @@ namespace Automation_API.Services
                             PageMark = 1,
                             PageTag = "01",
                             PageFileType = selection.FileType,
-                            PageDescription = "Auto"
+                            PageDescription = "Auto",
+                            ImportStatus = "Pending",
+                            MacroVariables = new List<MacroVariableAssignment>()
                         };
 
                         ApplyAutomaticPositionIfNeeded(existing, circuit, new CircuitDto());
@@ -818,13 +912,15 @@ namespace Automation_API.Services
                 pages = pages.Select(p => new
                 {
                     mark = p.Mark,
-                    tag = string.IsNullOrWhiteSpace(p.Tag) ? FormatPageTag(p.Mark) : p.Tag,
+                    tag = p.Tag,
+                    fileId = p.FileId,
+                    pageFileId = p.FileId,
                     description = p.Description,
                     fileType = p.FileType,
                     fileTypeName = GetFileTypeName(p.FileType),
                     label = string.IsNullOrWhiteSpace(p.Description)
-                        ? (string.IsNullOrWhiteSpace(p.Tag) ? FormatPageTag(p.Mark) : p.Tag)
-                        : p.Description + " (" + (string.IsNullOrWhiteSpace(p.Tag) ? FormatPageTag(p.Mark) : p.Tag) + ")"
+                        ? p.Tag
+                        : p.Description + " (" + p.Tag + ")"
                 }).ToList()
             };
         }
@@ -861,20 +957,193 @@ namespace Automation_API.Services
             return store.Validate(configurations);
         }
 
-        private object AnalyzeMacroVariables(object payload)
+        private object GeneratePageLayoutPreview(object payload)
         {
-            MacroGeometryDto dto = ConvertPayload<MacroGeometryDto>(payload);
-            MacroVariableAnalysisResult result = new MacroVariableAnalyzer().Analyze(dto.MacroId, dto.MacroName);
-            return new
+            PageLayoutPreviewRequest request = ConvertPayload<PageLayoutPreviewRequest>(payload);
+            return new PageLayoutPreviewService().Generate(request);
+        }
+
+        private object DiagnoseBusWireAlignment(object payload)
+        {
+            BusWireAlignmentRequest request = ConvertPayload<BusWireAlignmentRequest>(payload);
+            if (request.ProjectId <= 0)
             {
-                success = result.Success,
-                structuredEwgAnalysisAvailable = result.StructuredEwgAnalysisAvailable,
-                macroFile = result.MacroFile,
-                drawingFile = result.DrawingFile,
-                variables = result.Variables,
-                warnings = result.Warnings,
-                logs = result.Logs
+                request.ProjectId = SafeGetProjectId(TryGetCurrentProject());
+            }
+            if (request.PageMark <= 0)
+            {
+                request.PageMark = request.PageId;
+            }
+
+            return new BusWireAlignmentDiagnosticService(application).Diagnose(request);
+        }
+
+        private object DiagnoseMotorStarterFeederPattern(object payload)
+        {
+            MotorStarterFeederPatternRequest request = ConvertPayload<MotorStarterFeederPatternRequest>(payload);
+            if (request.ProjectId <= 0)
+            {
+                request.ProjectId = SafeGetProjectId(TryGetCurrentProject());
+            }
+            if (request.PageMark <= 0)
+            {
+                request.PageMark = request.PageId;
+            }
+
+            return new MotorStarterFeederPatternDiagnosticService(application).Diagnose(request);
+        }
+
+        private object DiagnoseSqlBusPlacement(object payload)
+        {
+            CircuitDto dto = ConvertPayload<CircuitDto>(payload);
+            if (dto.ProjectId <= 0)
+            {
+                dto.ProjectId = SafeGetProjectId(TryGetCurrentProject());
+            }
+            ResolvePageSelection(dto);
+            ProjectRstSqlBusAuditRequest request = new ProjectRstSqlBusAuditRequest
+            {
+                ProjectId = dto.ProjectId,
+                PageFileId = dto.PageFileId,
+                PageMark = dto.PageMark,
+                PageFileType = dto.PageFileType,
+                PageDwgPath = Safe(dto.PageDwgPath),
+                PageName = Safe(dto.PageDescription),
+                PageTag = Safe(dto.PageTag),
+                TargetPhases = new List<string> { "R", "S", "T" }
             };
+
+            ProjectRstSqlBusAuditResult audit = new ProjectRstSqlBusReader(application).Audit(request);
+            MacroGeometryResult geometryResult = null;
+            try
+            {
+                geometryResult = new MacroGeometryService().GetGeometryByMacroId(dto.MacroId, dto.MacroName);
+            }
+            catch
+            {
+                geometryResult = null;
+            }
+
+            SqlBusAlignmentResult result = SqlBusPlacementCalculator.Calculate(audit, geometryResult, dto.SqlPlacementOffsetX, dto.SqlPlacementOffsetY, dto.MacroId, dto.MacroName);
+            LogSqlBusPlacement(result, false);
+            return result;
+        }
+
+        private object CalibrateSqlBusMacroAnchors(object payload)
+        {
+            SqlBusMacroAnchorCalibrationRequest request = ConvertPayload<SqlBusMacroAnchorCalibrationRequest>(payload);
+            EnrichCalibrationRequestFromCircuit(request);
+            if (request.ProjectId <= 0)
+            {
+                request.ProjectId = SafeGetProjectId(TryGetCurrentProject());
+            }
+
+            ProjectRstSqlBusAuditRequest auditRequest = new ProjectRstSqlBusAuditRequest
+            {
+                ProjectId = request.ProjectId,
+                PageFileId = request.PageFileId,
+                PageMark = request.PageMark,
+                PageFileType = request.PageFileType,
+                PageDwgPath = Safe(request.PageDwgPath),
+                PageName = Safe(request.PageName),
+                PageTag = Safe(request.PageTag),
+                TargetPhases = new List<string> { "R", "S", "T" }
+            };
+
+            ProjectRstSqlBusReader reader = new ProjectRstSqlBusReader(application);
+            ProjectRstSqlBusAuditResult audit = reader.Audit(auditRequest);
+            if (request.PageFileId <= 0 && audit != null && audit.PageFileId > 0)
+            {
+                request.PageFileId = audit.PageFileId;
+            }
+            SqlBusMacroAnchorCalibrationService service = new SqlBusMacroAnchorCalibrationService();
+            SqlBusMacroAnchorCalibrationResult result = service.Calibrate(request, audit);
+            if (!HasCompleteMeasuredAnchors(result))
+            {
+                string fallbackWarning;
+                List<ProjectRstSqlLineSegment> fallbackSegments = reader.ReadNearMacroVerticalSegments(request, out fallbackWarning);
+                if (!string.IsNullOrWhiteSpace(fallbackWarning))
+                {
+                    result.Warnings.Add(fallbackWarning);
+                }
+
+                if (fallbackSegments.Count > 0)
+                {
+                    ProjectRstSqlBusAuditResult fallbackAudit = audit ?? new ProjectRstSqlBusAuditResult();
+                    fallbackAudit.Success = true;
+                    fallbackAudit.ProjectId = request.ProjectId;
+                    fallbackAudit.PageFileId = request.PageFileId > 0 ? request.PageFileId : fallbackAudit.PageFileId;
+                    fallbackAudit.PageMark = request.PageMark;
+                    fallbackAudit.Segments = fallbackSegments;
+                    fallbackAudit.Phases = new List<ProjectRstSqlPhaseSummary>();
+                    result = service.Calibrate(request, fallbackAudit);
+                    if (!string.IsNullOrWhiteSpace(fallbackWarning))
+                    {
+                        result.Warnings.Add(fallbackWarning);
+                    }
+                }
+            }
+            service.WriteLog(request, result);
+            return result;
+        }
+
+        private static bool HasCompleteMeasuredAnchors(SqlBusMacroAnchorCalibrationResult result)
+        {
+            return result != null
+                && result.MeasuredAnchors != null
+                && result.MeasuredAnchors.R != null && result.MeasuredAnchors.R.Found
+                && result.MeasuredAnchors.S != null && result.MeasuredAnchors.S.Found
+                && result.MeasuredAnchors.T != null && result.MeasuredAnchors.T.Found;
+        }
+
+        private void EnrichCalibrationRequestFromCircuit(SqlBusMacroAnchorCalibrationRequest request)
+        {
+            if (request == null || string.IsNullOrWhiteSpace(request.CircuitId))
+            {
+                return;
+            }
+
+            Guid circuitId;
+            if (!Guid.TryParse(request.CircuitId, out circuitId))
+            {
+                return;
+            }
+
+            try
+            {
+                using (ExcelConfigurationStore store = new ExcelConfigurationStore(excelFilePath))
+                {
+                    CircuitConfiguration circuit = store.ListCircuits().FirstOrDefault(c => c.Id == circuitId);
+                    if (circuit == null)
+                    {
+                        return;
+                    }
+
+                    if (request.MacroId <= 0) request.MacroId = circuit.MacroId;
+                    if (string.IsNullOrWhiteSpace(request.MacroName)) request.MacroName = circuit.MacroName;
+                    if (request.PositionX == 0) request.PositionX = circuit.PositionX;
+                    if (request.PositionY == 0) request.PositionY = circuit.PositionY;
+                    if (request.PageMark <= 0) request.PageMark = circuit.PageMark;
+                    if (string.IsNullOrWhiteSpace(request.PageTag)) request.PageTag = circuit.PageTag;
+                    if (request.PageFileType <= 0) request.PageFileType = circuit.PageFileType;
+                    if (request.MacroWidth <= 0) request.MacroWidth = circuit.MacroWidth;
+                    if (request.MacroHeight <= 0) request.MacroHeight = circuit.MacroHeight;
+                }
+            }
+            catch
+            {
+            }
+        }
+
+        private object ResolvePageDrawingPath(object payload)
+        {
+            BusWireAlignmentRequest request = ConvertPayload<BusWireAlignmentRequest>(payload);
+            return new PageDrawingPathResolver(application).Resolve(request);
+        }
+
+        private object DiscoverPageDrawingApi()
+        {
+            return new PageDrawingPathResolver(application).DiscoverApi();
         }
 
         private object AnalyzeMacroGeometry(object payload)
@@ -943,6 +1212,727 @@ namespace Automation_API.Services
                     message = placement.Message
                 }
             };
+        }
+
+        private object AnalyzeMacroVariables(object payload)
+        {
+            MacroGeometryDto dto = ConvertPayload<MacroGeometryDto>(payload);
+            MacroVariableAnalysisResult result = new MacroVariableAnalyzer().Analyze(dto.MacroId, dto.MacroName);
+            List<MacroComponentSlot> slots = new MacroComponentSlotBuilder().Build(result.Variables);
+            EnrichComponentSlotNamesFromMacroDatabase(dto.MacroId, slots);
+            return new
+            {
+                success = result.Success,
+                structuredEwgAnalysisAvailable = result.StructuredEwgAnalysisAvailable,
+                macroFile = result.MacroFile,
+                drawingFile = result.DrawingFile,
+                variables = result.Variables,
+                componentSlots = slots,
+                warnings = result.Warnings,
+                logs = result.Logs
+            };
+        }
+
+        private object DiagnoseMacro(object payload)
+        {
+            MacroGeometryDto dto = ConvertPayload<MacroGeometryDto>(payload);
+            if (dto.MacroId <= 0)
+            {
+                return new
+                {
+                    success = false,
+                    warnings = new[] { "MacroId was not provided." }
+                };
+            }
+
+            return new MacroDiagnosticService().Diagnose(dto.MacroId);
+        }
+
+        private object AuditRstDetection(object payload)
+        {
+            RstDetectionAuditRequest dto = ConvertPayload<RstDetectionAuditRequest>(payload);
+            return new RstDetectionAuditService().Audit(dto);
+        }
+
+        private object AuditProjectRstSqlBus(object payload)
+        {
+            ProjectRstSqlBusAuditRequest dto = ConvertPayload<ProjectRstSqlBusAuditRequest>(payload);
+            if (dto.ProjectId <= 0)
+            {
+                dto.ProjectId = SafeGetProjectId(TryGetCurrentProject());
+            }
+
+            return new ProjectRstSqlBusReader(application).Audit(dto);
+        }
+
+        private object DiagnoseSymbolPreview(object payload)
+        {
+            string rawPayload = SerializePayloadForLog(payload);
+            string symbolCode = ExtractSymbolCode(payload);
+            LogSymbolPreviewRuntime("diagnoseSymbolPreview", rawPayload, symbolCode, null);
+            if (string.IsNullOrWhiteSpace(symbolCode))
+            {
+                SymbolPreviewDiagnosticResult result = new SymbolPreviewDiagnosticResult
+                {
+                    Success = false,
+                    ErrorMessage = "Missing technicalCode for symbol preview.",
+                    SymbolCode = string.Empty
+                };
+                result.Warnings.Add("Missing technicalCode for symbol preview.");
+                return result;
+            }
+
+            SymbolPreviewDiagnosticResult diagnostic = new SymbolPreviewDiagnosticService().DiagnoseSymbolPreview(symbolCode);
+            LogSymbolPreviewRuntime("diagnoseSymbolPreview", rawPayload, symbolCode, diagnostic);
+            return diagnostic;
+        }
+
+        private object GenerateSymbolPreview(object payload)
+        {
+            string rawPayload = SerializePayloadForLog(payload);
+            string symbolCode = ExtractSymbolCode(payload);
+            LogSymbolPreviewRuntime("generateSymbolPreview", rawPayload, symbolCode, null);
+            if (string.IsNullOrWhiteSpace(symbolCode))
+            {
+                SymbolPreviewResult result = new SymbolPreviewResult
+                {
+                    Success = false,
+                    ErrorMessage = "Missing technicalCode for symbol preview.",
+                    SymbolCode = string.Empty
+                };
+                result.Warnings.Add("Missing technicalCode for symbol preview.");
+                return result;
+            }
+
+            SymbolPreviewResult preview = new DxfToSvgSymbolPreviewService().GenerateSymbolPreview(symbolCode);
+            LogSymbolPreviewRuntime("generateSymbolPreview", rawPayload, symbolCode, preview);
+            return preview;
+        }
+
+        private object BuildMacroComponentSlots(object payload)
+        {
+            MacroVariablesDto dto = ConvertPayload<MacroVariablesDto>(payload);
+            List<MacroComponentSlot> slots = new MacroComponentSlotBuilder().Build(dto.MacroVariables);
+            return new
+            {
+                success = true,
+                slots = slots
+            };
+        }
+
+
+        private class ComponentNameInfo
+        {
+            public string Tag { get; set; }
+            public string SymbolName { get; set; }
+            public string SymbolDescription { get; set; }
+            public SymbolDisplayInfo SymbolDisplayInfo { get; set; }
+            public string ResolvedDwgPath { get; set; }
+            public bool DwgExists { get; set; }
+
+            public ComponentNameInfo()
+            {
+                Tag = string.Empty;
+                SymbolName = string.Empty;
+                SymbolDescription = string.Empty;
+                ResolvedDwgPath = string.Empty;
+            }
+        }
+
+        private void EnrichComponentSlotNamesFromMacroDatabase(int macroId, List<MacroComponentSlot> slots)
+        {
+            if (macroId <= 0 || slots == null || slots.Count == 0)
+            {
+                return;
+            }
+
+            try
+            {
+                UserConfigurationsStore configurationStore = new UserConfigurationsStore();
+                UserConfigurations configurations = configurationStore.Load();
+                if (configurations == null || string.IsNullOrWhiteSpace(configurations.ApplicationDataFolder))
+                {
+                    return;
+                }
+
+                MacroFolderResolveResult resolved = new MacroFolderResolver(configurationStore).Resolve(configurations.ApplicationDataFolder, macroId);
+                if (!resolved.Success || string.IsNullOrWhiteSpace(resolved.DatabasePath) || !File.Exists(resolved.DatabasePath))
+                {
+                    return;
+                }
+
+                List<ComponentNameInfo> names = LoadComponentNamesFromMacroDatabase(resolved.DatabasePath, configurations.ApplicationDataFolder);
+                if (names.Count == 0)
+                {
+                    return;
+                }
+
+                EnrichSymbolDisplayInfo(names, configurations.ApplicationDataFolder);
+
+                List<MacroComponentSlot> orderedSlots = slots.OrderBy(slot => slot.SlotIndex).ToList();
+                for (int i = 0; i < orderedSlots.Count; i++)
+                {
+                    MacroComponentSlot slot = orderedSlots[i];
+                    int groupIndex = Math.Max(0, (slot.SlotIndex - 1) / 2);
+                    if (groupIndex >= names.Count)
+                    {
+                        groupIndex = Math.Min(i, names.Count - 1);
+                    }
+
+                    ComponentNameInfo info = names[groupIndex];
+                    ApplyComponentName(slot, info);
+                }
+            }
+            catch
+            {
+                // UI fallback remains Component N when SQLite correlation is unavailable.
+            }
+        }
+
+        private static List<ComponentNameInfo> LoadComponentNamesFromMacroDatabase(string databasePath, string applicationDataFolder)
+        {
+            List<ComponentNameInfo> result = new List<ComponentNameInfo>();
+            HashSet<string> seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            Dictionary<string, string> symbolDescriptions = LoadSymbolDescriptionsFromLibrary(applicationDataFolder);
+
+            using (SQLiteConnection connection = new SQLiteConnection("Data Source=" + databasePath + ";Read Only=True;"))
+            {
+                connection.Open();
+                using (SQLiteCommand command = connection.CreateCommand())
+                {
+                    command.CommandText = @"
+SELECT
+  COALESCE(NULLIF(c.com_tag, ''), NULLIF(c.com_tagroot, '')) AS component_tag,
+  COALESCE(NULLIF(s.sym_blockname, ''), NULLIF(s.sym_macroname, '')) AS symbol_name,
+  s.sym_id
+FROM tew_symbol s
+LEFT JOIN tew_component c ON c.com_id = s.sym_com_id
+WHERE COALESCE(NULLIF(s.sym_blockname, ''), NULLIF(s.sym_macroname, ''), NULLIF(c.com_tag, ''), NULLIF(c.com_tagroot, '')) IS NOT NULL
+ORDER BY s.sym_id;";
+
+                    using (SQLiteDataReader reader = command.ExecuteReader())
+                    {
+                        while (reader.Read())
+                        {
+                            string tag = ReadString(reader, "component_tag");
+                            string symbol = ReadString(reader, "symbol_name");
+                            string key = (tag + "|" + symbol).Trim('|');
+                            if (string.IsNullOrWhiteSpace(key) || seen.Contains(key))
+                            {
+                                continue;
+                            }
+
+                            seen.Add(key);
+                            string cleanSymbol = CleanComponentNamePart(symbol);
+                            string description;
+                            symbolDescriptions.TryGetValue(cleanSymbol, out description);
+
+                            result.Add(new ComponentNameInfo
+                            {
+                                Tag = CleanComponentNamePart(tag),
+                                SymbolName = cleanSymbol,
+                                SymbolDescription = CleanComponentNamePart(description)
+                            });
+                        }
+                    }
+                }
+            }
+
+            return result;
+        }
+
+        private void EnrichSymbolDisplayInfo(List<ComponentNameInfo> names, string applicationDataFolder)
+        {
+            Dictionary<string, SymbolDisplayInfo> cache = new Dictionary<string, SymbolDisplayInfo>(StringComparer.OrdinalIgnoreCase);
+            SweSymbolMetadataService metadataService = new SweSymbolMetadataService(application);
+
+            foreach (ComponentNameInfo info in names ?? new List<ComponentNameInfo>())
+            {
+                string symbolCode = CleanComponentNamePart(info == null ? string.Empty : info.SymbolName);
+                if (string.IsNullOrWhiteSpace(symbolCode))
+                {
+                    continue;
+                }
+
+                SymbolDisplayInfo displayInfo;
+                if (!cache.TryGetValue(symbolCode, out displayInfo))
+                {
+                    displayInfo = metadataService.GetSymbolDisplayInfo(symbolCode);
+                    cache[symbolCode] = displayInfo;
+                }
+
+                info.SymbolDisplayInfo = displayInfo;
+                info.ResolvedDwgPath = ResolveSymbolDwgPath(applicationDataFolder, symbolCode);
+                info.DwgExists = !string.IsNullOrWhiteSpace(info.ResolvedDwgPath) && File.Exists(info.ResolvedDwgPath);
+                LogSymbolPreviewFallback(symbolCode, info.ResolvedDwgPath, info.DwgExists);
+            }
+        }
+
+        private static void ApplyComponentName(MacroComponentSlot slot, ComponentNameInfo info)
+        {
+            if (slot == null || info == null)
+            {
+                return;
+            }
+
+            // The component tag inside the macro may be temporary and can be generated only
+            // after the macro is inserted in the project. Do not use it as the visible name here.
+            string symbol = CleanComponentNamePart(info.SymbolName);
+            string description = CleanComponentNamePart(info.SymbolDescription);
+            SymbolDisplayInfo displayInfo = info.SymbolDisplayInfo;
+            if (displayInfo != null && displayInfo.Success && !string.IsNullOrWhiteSpace(displayInfo.DisplayTitle))
+            {
+                slot.TechnicalCode = string.IsNullOrWhiteSpace(displayInfo.TechnicalCode) ? symbol : displayInfo.TechnicalCode;
+                slot.ComponentName = displayInfo.TranslatedTitle;
+                slot.DisplayName = displayInfo.DisplayTitle;
+                slot.PreviewFailureReason = BuildPreviewFallbackReason(info);
+                return;
+            }
+
+            if (!string.IsNullOrWhiteSpace(description))
+            {
+                slot.TechnicalCode = symbol;
+                slot.ComponentName = description;
+                slot.DisplayName = description;
+                slot.PreviewFailureReason = BuildPreviewFallbackReason(info);
+                return;
+            }
+
+            if (!string.IsNullOrWhiteSpace(symbol))
+            {
+                slot.TechnicalCode = symbol;
+                slot.ComponentName = symbol;
+                slot.DisplayName = symbol;
+                slot.PreviewFailureReason = BuildPreviewFallbackReason(info);
+            }
+        }
+
+        private static string ResolveSymbolDwgPath(string applicationDataFolder, string symbolCode)
+        {
+            if (string.IsNullOrWhiteSpace(applicationDataFolder) || string.IsNullOrWhiteSpace(symbolCode))
+            {
+                return string.Empty;
+            }
+
+            return Path.Combine(applicationDataFolder, "Block", symbolCode + ".dwg");
+        }
+
+        private static string BuildPreviewFallbackReason(ComponentNameInfo info)
+        {
+            string path = info == null ? string.Empty : info.ResolvedDwgPath;
+            string exists = info != null && info.DwgExists ? "true" : "false";
+            return "Preview generation not implemented. resolvedDwgPath=" + path + "; dwgExists=" + exists;
+        }
+
+        private static void LogSymbolPreviewFallback(string symbolCode, string resolvedDwgPath, bool dwgExists)
+        {
+            try
+            {
+                string folder = Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                    "SKA",
+                    "Automation_API");
+                Directory.CreateDirectory(folder);
+                string path = Path.Combine(folder, "symbol-preview-debug.log");
+                string text =
+                    "---- " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture) + " ----" + Environment.NewLine +
+                    "symbolCode=" + (symbolCode ?? string.Empty) + Environment.NewLine +
+                    "resolvedDwgPath=" + (resolvedDwgPath ?? string.Empty) + Environment.NewLine +
+                    "dwgExists=" + dwgExists.ToString(CultureInfo.InvariantCulture) + Environment.NewLine +
+                    "reason=Preview generation not implemented" + Environment.NewLine;
+                File.AppendAllText(path, text);
+            }
+            catch
+            {
+            }
+        }
+
+        private static Dictionary<string, string> LoadSymbolDescriptionsFromLibrary(string applicationDataFolder)
+        {
+            Dictionary<string, string> result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+            try
+            {
+                if (string.IsNullOrWhiteSpace(applicationDataFolder) || !Directory.Exists(applicationDataFolder))
+                {
+                    return result;
+                }
+
+                IEnumerable<string> candidates = Directory.EnumerateFiles(applicationDataFolder, "*.sqlite", SearchOption.AllDirectories)
+                    .Where(path => path.IndexOf("macro", StringComparison.OrdinalIgnoreCase) < 0)
+                    .Take(80)
+                    .ToList();
+
+                foreach (string databasePath in candidates)
+                {
+                    TryLoadSymbolDescriptionsFromDatabase(databasePath, result);
+                }
+            }
+            catch
+            {
+            }
+
+            return result;
+        }
+
+        private static void TryLoadSymbolDescriptionsFromDatabase(string databasePath, Dictionary<string, string> result)
+        {
+            if (string.IsNullOrWhiteSpace(databasePath) || result == null || !File.Exists(databasePath))
+            {
+                return;
+            }
+
+            try
+            {
+                using (SQLiteConnection connection = new SQLiteConnection("Data Source=" + databasePath + ";Read Only=True;"))
+                {
+                    connection.Open();
+                    if (!TableExists(connection, "tew_symbol") || !TableExists(connection, "tew_translatedtext"))
+                    {
+                        return;
+                    }
+
+                    using (SQLiteCommand command = connection.CreateCommand())
+                    {
+                        command.CommandText = @"
+SELECT
+  s.sym_blockname AS symbol_name,
+  COALESCE(NULLIF(pt.tra_0, ''), NULLIF(en.tra_0, ''), NULLIF(anytra.tra_0, '')) AS symbol_description
+FROM tew_symbol s
+LEFT JOIN tew_translatedtext pt
+  ON pt.tra_objectid = s.sym_id AND LOWER(pt.tra_strobjectid) IN ('sym', 'symbol') AND LOWER(pt.tra_lan_strid) = 'pt'
+LEFT JOIN tew_translatedtext en
+  ON en.tra_objectid = s.sym_id AND LOWER(en.tra_strobjectid) IN ('sym', 'symbol') AND LOWER(en.tra_lan_strid) = 'en'
+LEFT JOIN tew_translatedtext anytra
+  ON anytra.tra_objectid = s.sym_id AND LOWER(anytra.tra_strobjectid) IN ('sym', 'symbol')
+WHERE COALESCE(NULLIF(s.sym_blockname, ''), '') <> ''
+  AND COALESCE(NULLIF(pt.tra_0, ''), NULLIF(en.tra_0, ''), NULLIF(anytra.tra_0, '')) IS NOT NULL;";
+
+                        using (SQLiteDataReader reader = command.ExecuteReader())
+                        {
+                            while (reader.Read())
+                            {
+                                string symbolName = CleanComponentNamePart(ReadString(reader, "symbol_name"));
+                                string description = CleanComponentNamePart(ReadString(reader, "symbol_description"));
+                                if (!string.IsNullOrWhiteSpace(symbolName) && !string.IsNullOrWhiteSpace(description) && !result.ContainsKey(symbolName))
+                                {
+                                    result[symbolName] = description;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            catch
+            {
+            }
+        }
+
+        private static bool TableExists(SQLiteConnection connection, string tableName)
+        {
+            try
+            {
+                using (SQLiteCommand command = connection.CreateCommand())
+                {
+                    command.CommandText = "SELECT COUNT(*) FROM sqlite_master WHERE type IN ('table','view') AND name = @name;";
+                    command.Parameters.AddWithValue("@name", tableName);
+                    object value = command.ExecuteScalar();
+                    return Convert.ToInt32(value, CultureInfo.InvariantCulture) > 0;
+                }
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        private static string ReadString(SQLiteDataReader reader, string columnName)
+        {
+            try
+            {
+                int ordinal = reader.GetOrdinal(columnName);
+                if (ordinal < 0 || reader.IsDBNull(ordinal))
+                {
+                    return string.Empty;
+                }
+                return Convert.ToString(reader.GetValue(ordinal), CultureInfo.InvariantCulture) ?? string.Empty;
+            }
+            catch
+            {
+                return string.Empty;
+            }
+        }
+
+        private static string CleanComponentNamePart(string value)
+        {
+            string text = Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty;
+            text = text.Trim();
+            if (string.IsNullOrWhiteSpace(text))
+            {
+                return string.Empty;
+            }
+
+            if (text.StartsWith("%", StringComparison.Ordinal) && text.EndsWith("%", StringComparison.Ordinal))
+            {
+                return string.Empty;
+            }
+
+            return Regex.Replace(text, @"\s+", " ");
+        }
+
+        private object SearchManufacturerParts(object payload)
+        {
+            EnsureApplication();
+            ManufacturerPartSearchRequest request = ConvertPayload<ManufacturerPartSearchRequest>(payload);
+            ManufacturerPartSearchResult result = new ManufacturerPartCatalogService(application).Search(request);
+            return new
+            {
+                success = result.Success,
+                items = result.Items,
+                warnings = result.Warnings,
+                message = result.Message
+            };
+        }
+
+        private object TestManufacturerCatalogConnection()
+        {
+            EnsureApplication();
+            ManufacturerCatalogConnectionTestResult result = new ManufacturerPartCatalogService(application).TestConnection();
+            return new
+            {
+                success = result.Success,
+                host = result.Host,
+                database = result.Database,
+                userProvided = result.UserProvided,
+                message = result.Message
+            };
+        }
+
+        private object SearchManufacturerPartLibrary(object payload)
+        {
+            EnsureApplication();
+            Automation_API.Domain.ManufacturerPartSearchRequest request = ConvertPayload<Automation_API.Domain.ManufacturerPartSearchRequest>(payload);
+            return new ManufacturerPartLibrarySearchService(application).Search(request);
+        }
+
+        private object GetManufacturerPartLibraryFacets(object payload)
+        {
+            EnsureApplication();
+            Automation_API.Domain.ManufacturerPartSearchRequest request = ConvertPayload<Automation_API.Domain.ManufacturerPartSearchRequest>(payload);
+            return new ManufacturerPartLibrarySearchService(application).GetFacets(request);
+        }
+
+        private object ApplyManufacturerPartFromLibrary(object payload)
+        {
+            Automation_API.Domain.ManufacturerPartSearchResult item = ConvertPayload<Automation_API.Domain.ManufacturerPartSearchResult>(payload);
+            Automation_API.Domain.ManufacturerPartSearchResult selected = new ManufacturerPartLibrarySearchService(application).Apply(item);
+            return new
+            {
+                success = true,
+                item = selected,
+                message = string.IsNullOrWhiteSpace(selected.Reference)
+                    ? "Manufacturer selected. No reference was provided."
+                    : "Manufacturer part selected from EXA catalog."
+            };
+        }
+
+        private object DiscoverManufacturerPartApi()
+        {
+            EnsureApplication();
+            return new ManufacturerPartApiDiscoveryService(application).Discover();
+        }
+
+        private object TestManufacturerPartApiCall(object payload)
+        {
+            EnsureApplication();
+            ManufacturerPartApiTestRequest request = ConvertPayload<ManufacturerPartApiTestRequest>(payload);
+            return new ManufacturerPartApiDiscoveryService(application).TestCall(request);
+        }
+
+        private object OpenManufacturerPartLibrary()
+        {
+            EnsureApplication();
+
+            try
+            {
+                EwErrorCode errorCode = EwErrorCode.EW_UNDEFINED_ERROR;
+                IEwDialogManufacturerPartSelectorX selector = application.getEwDialogManufacturerPartSelector(out errorCode);
+                if (errorCode != EwErrorCode.EW_NO_ERROR)
+                {
+                    return ManufacturerPartSelectorFailure(errorCode);
+                }
+
+                if (selector == null)
+                {
+                    return new
+                    {
+                        success = false,
+                        message = "SWE part selector unavailable: selector object is null."
+                    };
+                }
+
+                try
+                {
+                    selector.setAllowMultiSelection(false);
+                    int projectId = SafeGetProjectId(TryGetCurrentProject());
+                    if (projectId > 0)
+                    {
+                        selector.setEwProjectID(projectId);
+                    }
+                }
+                catch
+                {
+                }
+
+                object selected = selector.show(out errorCode);
+                if (errorCode != EwErrorCode.EW_NO_ERROR)
+                {
+                    return ManufacturerPartSelectorFailure(errorCode);
+                }
+
+                IEwProjectManufacturerPartX part = FirstSelectedManufacturerPart(selected);
+                if (part == null)
+                {
+                    return new
+                    {
+                        success = true,
+                        canceled = true,
+                        message = "SWE part selector closed without selection."
+                    };
+                }
+
+                ManufacturerPartCandidate candidate = ToManufacturerPartCandidate(part);
+
+                return new
+                {
+                    success = true,
+                    canceled = false,
+                    selectedPart = candidate,
+                    message = string.IsNullOrWhiteSpace(candidate.Reference)
+                        ? "SWE part selected, but no reference was returned."
+                        : "SWE part selected."
+                };
+            }
+            catch (Exception ex)
+            {
+                return new
+                {
+                    success = false,
+                    message = "SWE part selector error: " + ex.Message
+                };
+            }
+        }
+
+        private static object ManufacturerPartSelectorFailure(EwErrorCode errorCode)
+        {
+            string message;
+            switch (errorCode)
+            {
+                case EwErrorCode.EW_INVALID_OBJECT:
+                    message = "SWE part selector error: invalid selector object.";
+                    break;
+                case EwErrorCode.EW_PROJECT_NOTOPENED:
+                    message = "SWE part selector error: no project is open. Open a project in SWE before selecting a part.";
+                    break;
+                case EwErrorCode.EW_UNDEFINED_ERROR:
+                    message = "SWE part selector error: undefined SWE API error.";
+                    break;
+                default:
+                    message = "SWE part selector error: " + errorCode.ToString();
+                    break;
+            }
+
+            return new
+            {
+                success = false,
+                errorCode = errorCode.ToString(),
+                message = message
+            };
+        }
+
+        private static IEwProjectManufacturerPartX FirstSelectedManufacturerPart(object selected)
+        {
+            if (selected == null)
+            {
+                return null;
+            }
+
+            IEwProjectManufacturerPartX direct = selected as IEwProjectManufacturerPartX;
+            if (direct != null)
+            {
+                return direct;
+            }
+
+            Array array = selected as Array;
+            if (array == null)
+            {
+                return null;
+            }
+
+            foreach (object item in array)
+            {
+                IEwProjectManufacturerPartX part = item as IEwProjectManufacturerPartX;
+                if (part != null)
+                {
+                    return part;
+                }
+            }
+
+            return null;
+        }
+
+        private static ManufacturerPartCandidate ToManufacturerPartCandidate(IEwProjectManufacturerPartX part)
+        {
+            return new ManufacturerPartCandidate
+            {
+                Manufacturer = SafePartString(part, "manufacturer"),
+                Reference = SafePartString(part, "reference"),
+                Description = SafePartString(part, "description"),
+                Classification = SafePartString(part, "classification"),
+                ClassificationPath = SafePartString(part, "classification"),
+                Category = SafePartString(part, "classification"),
+                Source = "swe-library"
+            };
+        }
+
+        private static string SafePartString(IEwProjectManufacturerPartX part, string field)
+        {
+            if (part == null)
+            {
+                return string.Empty;
+            }
+
+            try
+            {
+                EwErrorCode errorCode;
+                switch (field)
+                {
+                    case "manufacturer":
+                        string manufacturer = part.getManufacturer(out errorCode);
+                        return errorCode == EwErrorCode.EW_NO_ERROR ? Safe(manufacturer) : string.Empty;
+                    case "reference":
+                        string reference = part.getReference(out errorCode);
+                        return errorCode == EwErrorCode.EW_NO_ERROR ? Safe(reference) : string.Empty;
+                    case "description":
+                        string description = part.getDescription("pt", out errorCode);
+                        if (errorCode == EwErrorCode.EW_NO_ERROR && !string.IsNullOrWhiteSpace(description))
+                        {
+                            return Safe(description);
+                        }
+
+                        description = part.getDescription("en", out errorCode);
+                        return errorCode == EwErrorCode.EW_NO_ERROR ? Safe(description) : string.Empty;
+                    case "classification":
+                        int classificationId = part.getClassificationID();
+                        return classificationId > 0 ? "Class ID " + classificationId.ToString(CultureInfo.InvariantCulture) : string.Empty;
+                    default:
+                        return string.Empty;
+                }
+            }
+            catch
+            {
+                return string.Empty;
+            }
         }
 
         private MacroSelection SelectMacroFromSweDialog()
@@ -1350,15 +2340,41 @@ namespace Automation_API.Services
                 throw new InvalidOperationException("Could not connect to SOLIDWORKS Electrical.");
             }
 
+            int pendingBeforeImport;
+            using (ExcelConfigurationStore store = new ExcelConfigurationStore(excelFilePath))
+            {
+                pendingBeforeImport = store.ListCircuits().Count(c => ExcelConfigurationStore.IsPendingImportStatus(c.ImportStatus));
+                if (pendingBeforeImport <= 0)
+                {
+                    throw new InvalidOperationException("There are no pending macros to import. Imported macros are kept in Circuit List and Page List, but they are not written to Excel Automation again.");
+                }
+
+                store.Save();
+            }
+
             string logFile = Path.ChangeExtension(excelFilePath, ".log");
             SolidWorksElectricalAutomationService automationService = new SolidWorksElectricalAutomationService(application);
             EwErrorCode result = automationService.RunExcelAutomation(excelFilePath, logFile);
+            bool success = result == EwErrorCode.EW_NO_ERROR;
+            int markedImported = 0;
+
+            if (success)
+            {
+                using (ExcelConfigurationStore store = new ExcelConfigurationStore(excelFilePath))
+                {
+                    markedImported = store.MarkPendingCircuitsAsImported();
+                    store.Save();
+                }
+            }
 
             return new
             {
                 result = result.ToString(),
                 logFile = logFile,
-                success = result == EwErrorCode.EW_NO_ERROR
+                success = success,
+                pendingBeforeImport = pendingBeforeImport,
+                markedImported = markedImported,
+                state = GetState()
             };
         }
 
@@ -1369,6 +2385,7 @@ namespace Automation_API.Services
 
             using (ExcelConfigurationStore store = new ExcelConfigurationStore(excelFilePath))
             {
+                int pendingCount = store.ListCircuits().Count(c => ExcelConfigurationStore.IsPendingImportStatus(c.ImportStatus));
                 ExcelAutomationPreview preview = store.BuildPreview();
                 store.SaveDebugCopy(debugFilePath);
 
@@ -1377,7 +2394,24 @@ namespace Automation_API.Services
                     excelFilePath = excelFilePath,
                     debugFilePath = debugFilePath,
                     sheet1 = preview.Sheet1Rows,
-                    sheet2 = preview.Sheet2Rows
+                    sheet2 = preview.Sheet2Rows,
+                    placementDiagnostics = store.ListCircuits()
+                        .Where(c => ExcelConfigurationStore.IsPendingImportStatus(c.ImportStatus))
+                        .Select(c => new
+                        {
+                            circuitId = c.Id,
+                            macroName = c.MacroName,
+                            placementStrategy = c.PlacementStrategy,
+                            placementSource = c.PlacementSource,
+                            positionX = c.PositionX,
+                            positionY = c.PositionY,
+                            pageMark = c.PageMark,
+                            sqlPlacementOffsetX = c.SqlPlacementOffsetX,
+                            sqlPlacementOffsetY = c.SqlPlacementOffsetY,
+                            sqlPlacementDiagnostic = c.SqlPlacementDiagnosticJson
+                        })
+                        .ToList(),
+                    pendingCount = pendingCount
                 };
             }
         }
@@ -1388,20 +2422,15 @@ namespace Automation_API.Services
 
             if (string.Equals(dto.PageMode, "new", StringComparison.OrdinalIgnoreCase))
             {
-                int macroDatabaseFileType;
-                string macroFileTypeSource;
-                MacroFileTypeResolver macroFileTypeResolver = new MacroFileTypeResolver();
-                if (macroFileTypeResolver.TryResolveByMacroId(dto.MacroId, out macroDatabaseFileType, out macroFileTypeSource))
-                {
-                    dto.PageFileType = NormalizeFileType(macroDatabaseFileType);
-                }
-
                 if (dto.PageMark <= 0)
                 {
                     dto.PageMark = GetNextPageMark(dto.PageFileType);
                 }
 
-                dto.PageTag = FormatPageTag(dto.PageMark);
+                if (string.IsNullOrWhiteSpace(dto.PageTag))
+                {
+                    dto.PageTag = FormatPageTag(dto.PageMark);
+                }
 
                 if (string.IsNullOrWhiteSpace(dto.PageDescription))
                 {
@@ -1413,44 +2442,25 @@ namespace Automation_API.Services
                 return;
             }
 
-            List<ProjectPageInfo> pages = GetProjectPageInfos();
-            ProjectPageInfo selected = null;
-
-            if (!string.IsNullOrWhiteSpace(dto.PageTag))
+            if (dto.PageMark <= 0)
             {
-                string requestedTag = dto.PageTag.Trim();
-                selected = pages.FirstOrDefault(p => string.Equals(p.Tag, requestedTag, StringComparison.OrdinalIgnoreCase));
+                throw new InvalidOperationException("Select a project page.");
             }
 
-            if (selected == null && dto.PageMark > 0)
+            if (string.IsNullOrWhiteSpace(dto.PageTag))
             {
-                selected = pages.FirstOrDefault(p => p.Mark == dto.PageMark && p.FileType == dto.PageFileType)
-                    ?? pages.FirstOrDefault(p => p.Mark == dto.PageMark);
+                dto.PageTag = FormatPageTag(dto.PageMark);
             }
-
-            if (selected == null)
-            {
-                throw new InvalidOperationException("Select a valid project page.");
-            }
-
-            dto.PageMark = selected.Mark;
-            dto.PageTag = string.IsNullOrWhiteSpace(selected.Tag) ? FormatPageTag(selected.Mark) : selected.Tag;
-            dto.PageFileType = NormalizeFileType(selected.FileType);
 
             if (string.IsNullOrWhiteSpace(dto.PageDescription))
             {
-                dto.PageDescription = selected.Description;
+                ProjectPageInfo selected = GetProjectPageInfos()
+                    .FirstOrDefault(p => p.Mark == dto.PageMark && p.FileType == dto.PageFileType);
+                if (selected != null)
+                {
+                    dto.PageDescription = selected.Description;
+                }
             }
-        }
-
-        private static string FormatPageTag(int mark)
-        {
-            if (mark <= 0)
-            {
-                return string.Empty;
-            }
-
-            return mark.ToString("00", CultureInfo.InvariantCulture);
         }
 
         private int GetNextPageMark(int fileType)
@@ -1535,7 +2545,7 @@ namespace Automation_API.Services
 
             return result
                 .Where(p => p.Mark > 0)
-                .GroupBy(p => new { p.Tag, p.Mark, p.FileType })
+                .GroupBy(p => new { p.Mark, p.FileType })
                 .Select(g => g.First())
                 .OrderBy(p => p.FileType)
                 .ThenBy(p => p.Mark)
@@ -1551,15 +2561,15 @@ namespace Automation_API.Services
 
             EwErrorCode errorCode;
             string tag = file.getTag(out errorCode);
-            if (errorCode != EwErrorCode.EW_NO_ERROR)
+            if (errorCode != EwErrorCode.EW_NO_ERROR || string.IsNullOrWhiteSpace(tag))
             {
                 tag = string.Empty;
             }
 
             int mark = file.getTagNumber(out errorCode);
-            if ((errorCode != EwErrorCode.EW_NO_ERROR || mark <= 0) && !string.IsNullOrWhiteSpace(tag))
+            if (errorCode != EwErrorCode.EW_NO_ERROR || mark <= 0)
             {
-                int.TryParse(tag.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out mark);
+                int.TryParse(tag, NumberStyles.Integer, CultureInfo.InvariantCulture, out mark);
             }
 
             if (string.IsNullOrWhiteSpace(tag))
@@ -1571,10 +2581,74 @@ namespace Automation_API.Services
             result.Add(new ProjectPageInfo
             {
                 Mark = mark,
-                Tag = tag,
+                Tag = tag.Trim(),
+                FileId = SafeGetProjectFileId(file),
                 FileType = NormalizeFileType(fileType),
                 Description = SafeGetFileDescription(file)
             });
+        }
+
+        private static int SafeGetProjectFileId(IEwProjectFileX file)
+        {
+            if (file == null)
+            {
+                return 0;
+            }
+
+            foreach (string methodName in new[] { "getID", "getId", "getFileID", "getFileId", "getDatabaseID", "getDatabaseId" })
+            {
+                try
+                {
+                    MethodInfo method = file.GetType().GetMethod(methodName, Type.EmptyTypes);
+                    if (method != null)
+                    {
+                        object value = method.Invoke(file, null);
+                        int parsed;
+                        if (TryParseInt(value, out parsed) && parsed > 0)
+                        {
+                            return parsed;
+                        }
+                    }
+
+                    foreach (MethodInfo candidate in file.GetType().GetMethods().Where(m => string.Equals(m.Name, methodName, StringComparison.OrdinalIgnoreCase)))
+                    {
+                        ParameterInfo[] parameters = candidate.GetParameters();
+                        if (parameters.Length == 1 && parameters[0].ParameterType.IsByRef)
+                        {
+                            object[] args = { EwErrorCode.EW_NO_ERROR };
+                            object value = candidate.Invoke(file, args);
+                            int parsed;
+                            if (TryParseInt(value, out parsed) && parsed > 0)
+                            {
+                                return parsed;
+                            }
+                        }
+                    }
+                }
+                catch
+                {
+                }
+            }
+
+            return 0;
+        }
+
+        private static bool TryParseInt(object value, out int result)
+        {
+            result = 0;
+            if (value == null)
+            {
+                return false;
+            }
+
+            try
+            {
+                return int.TryParse(Convert.ToString(value, CultureInfo.InvariantCulture), NumberStyles.Integer, CultureInfo.InvariantCulture, out result);
+            }
+            catch
+            {
+                return false;
+            }
         }
 
         private static string SafeGetFileDescription(IEwProjectFileX file)
@@ -2199,7 +3273,8 @@ namespace Automation_API.Services
                         circuit = c.CircuitIdentification,
                         macroName = c.MacroName,
                         macroId = c.MacroId,
-                        power = c.LoadPower
+                        power = c.LoadPower,
+                        importStatus = c.ImportStatus
                     }).ToList()
                 })
                 .ToList();
@@ -2207,7 +3282,7 @@ namespace Automation_API.Services
 
         private object BuildSummary(ProjectConfiguration project, List<CircuitConfiguration> circuits)
         {
-            int pending = circuits.Count(c => string.IsNullOrWhiteSpace(c.MacroName) || string.IsNullOrWhiteSpace(c.CircuitIdentification));
+            int pending = circuits.Count(c => ExcelConfigurationStore.IsPendingImportStatus(c.ImportStatus));
             decimal totalPower = circuits.Sum(c => c.LoadPower);
 
             return new
@@ -2268,12 +3343,242 @@ namespace Automation_API.Services
                 PageDescription = Safe(dto.PageDescription),
                 BookMark = dto.BookMark <= 0 ? 1 : dto.BookMark,
                 BookDescription = Safe(dto.BookDescription),
+                Quantity = dto.Quantity <= 0 ? 1 : dto.Quantity,
+                OverflowHandlingMode = IsSqlBusPlacementMode(dto) ? "current" : (string.IsNullOrWhiteSpace(dto.OverflowHandlingMode) ? "current" : Safe(dto.OverflowHandlingMode)),
+                SelectedPlacementPlan = IsSqlBusPlacementMode(dto) ? new List<SelectedPlacementPlanItem>() : CloneSelectedPlacementPlan(dto.SelectedPlacementPlan),
+                SelectedPlacementPlanVersion = IsSqlBusPlacementMode(dto) ? string.Empty : Safe(dto.SelectedPlacementPlanVersion),
+                SelectedPlacementPlanGeneratedAt = IsSqlBusPlacementMode(dto) ? string.Empty : Safe(dto.SelectedPlacementPlanGeneratedAt),
+                PlacementSource = IsSqlBusPlacementMode(dto) ? string.Empty : Safe(dto.PlacementSource),
+                SqlPlacementOffsetX = dto.SqlPlacementOffsetX,
+                SqlPlacementOffsetY = dto.SqlPlacementOffsetY,
+                SqlPlacementDiagnosticJson = IsSqlBusPlacementMode(dto) ? string.Empty : Safe(dto.SqlPlacementDiagnosticJson),
+                ImportStatus = "Pending",
                 MacroVariables = CloneMacroVariables(dto.MacroVariables)
             };
 
             ApplyManufacturerSuggestion(circuit);
 
             return circuit;
+        }
+
+        private static bool IsSqlBusPlacementMode(CircuitDto dto)
+        {
+            return dto != null && string.Equals(dto.PositionMode, "sql-bus-alignment", StringComparison.OrdinalIgnoreCase);
+        }
+
+        private SingleMacroPlacementPlan ApplySqlBusPlacementIfRequested(CircuitConfiguration circuit, CircuitDto dto)
+        {
+            if (circuit == null || dto == null || !string.Equals(dto.PositionMode, "sql-bus-alignment", StringComparison.OrdinalIgnoreCase))
+            {
+                return null;
+            }
+
+            try
+            {
+                int projectId = dto.ProjectId > 0 ? dto.ProjectId : SafeGetProjectId(TryGetCurrentProject());
+                ProjectRstSqlBusAuditRequest request = new ProjectRstSqlBusAuditRequest
+                {
+                    ProjectId = projectId,
+                    PageFileId = dto.PageFileId,
+                    PageMark = dto.PageMark > 0 ? dto.PageMark : circuit.PageMark,
+                    PageFileType = dto.PageFileType,
+                    PageDwgPath = Safe(dto.PageDwgPath),
+                    PageName = Safe(dto.PageDescription),
+                    PageTag = Safe(dto.PageTag),
+                    TargetPhases = new List<string> { "R", "S", "T" }
+                };
+
+                ProjectRstSqlBusAuditResult audit = new ProjectRstSqlBusReader(application).Audit(request);
+                MacroGeometryResult geometryResult = null;
+                try
+                {
+                    geometryResult = new MacroGeometryService().GetGeometryByMacroId(circuit.MacroId, circuit.MacroName);
+                }
+                catch
+                {
+                    geometryResult = null;
+                }
+
+                SqlBusAlignmentResult sql = SqlBusPlacementCalculator.Calculate(audit, geometryResult, dto.SqlPlacementOffsetX, dto.SqlPlacementOffsetY, circuit.MacroId, circuit.MacroName);
+                circuit.SqlPlacementOffsetX = dto.SqlPlacementOffsetX;
+                circuit.SqlPlacementOffsetY = dto.SqlPlacementOffsetY;
+                circuit.SqlPlacementDiagnosticJson = serializer.Serialize(sql);
+                circuit.PlacementSource = sql.Success ? "sql-server" : "automatic-fallback";
+
+                if (!sql.Success)
+                {
+                    LogSqlBusPlacement(sql, false);
+                    circuit.PlacementSource = "automatic-fallback";
+                    if (!dto.AllowSqlPlacementFallback)
+                    {
+                        throw new InvalidOperationException("SQL bus placement failed: " + sql.Message + " Automatic fallback was not applied. Review the SQL R/S/T diagnostic or enable explicit SQL placement fallback.");
+                    }
+
+                    return null;
+                }
+
+                circuit.PositionX = sql.PositionX;
+                circuit.PositionY = sql.PositionY;
+                circuit.PageMark = sql.PageMark > 0 ? sql.PageMark : circuit.PageMark;
+                circuit.PageTag = FormatPageTag(circuit.PageMark);
+                circuit.MacroMinX = sql.MacroMinX;
+                circuit.MacroMinY = sql.MacroMinY;
+                circuit.MacroMaxX = sql.MacroMaxX;
+                circuit.MacroMaxY = sql.MacroMaxY;
+                circuit.MacroWidth = sql.MacroWidth;
+                circuit.MacroHeight = sql.MacroHeight;
+                circuit.PlacementStrategy = "sql-bus-alignment";
+                circuit.LayoutCategory = "sql-bus-alignment";
+                circuit.PlacementSource = "sql-server";
+                LogSqlBusPlacement(sql, true);
+
+                SingleMacroPlacementPlan plan = new SingleMacroPlacementPlan
+                {
+                    Strategy = "sql-bus-alignment",
+                    LayoutCategory = "sql-bus-alignment",
+                    InsertX = circuit.PositionX,
+                    InsertY = circuit.PositionY,
+                    PageMark = circuit.PageMark,
+                    Message = sql.Message
+                };
+                plan.Logs.Add("SQL bus placement applied before Excel Automation export.");
+                return plan;
+            }
+            catch (Exception ex)
+            {
+                if (!dto.AllowSqlPlacementFallback && ex is InvalidOperationException)
+                {
+                    throw;
+                }
+
+                SqlBusAlignmentResult fallback = new SqlBusAlignmentResult
+                {
+                    Success = false,
+                    Fallback = true,
+                    Message = "SQL bus placement failed; automatic placement fallback will be used."
+                };
+                fallback.Warnings.Add(ex.Message);
+                circuit.PlacementSource = "automatic-fallback";
+                circuit.SqlPlacementDiagnosticJson = serializer.Serialize(fallback);
+                LogSqlBusPlacement(fallback, false);
+                if (!dto.AllowSqlPlacementFallback)
+                {
+                    throw new InvalidOperationException(fallback.Message + " " + ex.Message);
+                }
+
+                return null;
+            }
+        }
+
+        private void ValidateSelectedPlacementPlanForSave(CircuitDto dto)
+        {
+            if (dto == null)
+            {
+                return;
+            }
+
+            int itemCount = dto.SelectedPlacementPlan == null ? 0 : dto.SelectedPlacementPlan.Count;
+            if (itemCount > 0)
+            {
+                LogSelectedPlacementPlan("received", dto.OverflowHandlingMode, itemCount, dto.Quantity);
+            }
+
+            SelectedPlacementPlanValidationResult validation = new SelectedPlacementPlanValidator()
+                .Validate(dto.OverflowHandlingMode, dto.SelectedPlacementPlan, dto.Quantity <= 0 ? 1 : dto.Quantity);
+            if (!validation.IsValid)
+            {
+                LogSelectedPlacementPlan("rejected", dto.OverflowHandlingMode, itemCount, dto.Quantity, validation.Message);
+                throw new InvalidOperationException(validation.Message);
+            }
+
+            if (SelectedPlacementPlanValidator.RequiresSelectedPlan(dto.OverflowHandlingMode))
+            {
+                LogSelectedPlacementPlan("accepted", dto.OverflowHandlingMode, itemCount, dto.Quantity);
+            }
+        }
+
+        private SingleMacroPlacementPlan ApplySelectedPlacementPlanHead(CircuitConfiguration circuit)
+        {
+            if (circuit == null || !SelectedPlacementPlanValidator.RequiresSelectedPlan(circuit.OverflowHandlingMode))
+            {
+                return null;
+            }
+
+            SelectedPlacementPlanValidationResult validation = new SelectedPlacementPlanValidator()
+                .Validate(circuit.OverflowHandlingMode, circuit.SelectedPlacementPlan, circuit.Quantity <= 0 ? 1 : circuit.Quantity);
+            if (!validation.IsValid)
+            {
+                throw new InvalidOperationException(validation.Message);
+            }
+
+            SelectedPlacementPlanItem first = circuit.SelectedPlacementPlan
+                .OrderBy(item => item.QuantityIndex > 0 ? item.QuantityIndex : item.Index)
+                .First();
+            ApplySelectedPlacementItem(circuit, first);
+            circuit.PlacementStrategy = "selected-placement-plan";
+            circuit.LayoutCategory = circuit.OverflowHandlingMode;
+            LogSelectedPlacementPlan("accepted-head", circuit, circuit.SelectedPlacementPlan.Count);
+
+            SingleMacroPlacementPlan plan = new SingleMacroPlacementPlan
+            {
+                Strategy = circuit.PlacementStrategy,
+                LayoutCategory = circuit.LayoutCategory,
+                InsertX = circuit.PositionX,
+                InsertY = circuit.PositionY,
+                PageMark = circuit.PageMark,
+                Message = "Selected placement plan preserved."
+            };
+            plan.Logs.Add("Selected placement plan applied without recalculating placement.");
+            return plan;
+        }
+
+        private int AddCircuitsFromSelectedPlacementPlan(ExcelConfigurationStore store, CircuitConfiguration template)
+        {
+            if (store == null)
+            {
+                throw new ArgumentNullException("store");
+            }
+
+            if (template == null)
+            {
+                throw new ArgumentNullException("template");
+            }
+
+            List<SelectedPlacementPlanItem> items = template.SelectedPlacementPlan
+                .OrderBy(item => item.QuantityIndex > 0 ? item.QuantityIndex : item.Index)
+                .ToList();
+            int inserted = 0;
+            foreach (SelectedPlacementPlanItem item in items)
+            {
+                CircuitConfiguration circuit = CloneCircuitForPlacement(template, inserted + 1, items.Count);
+                circuit.Quantity = 1;
+                circuit.OverflowHandlingMode = template.OverflowHandlingMode;
+                circuit.SelectedPlacementPlan = new List<SelectedPlacementPlanItem>();
+                circuit.SelectedPlacementPlanVersion = template.SelectedPlacementPlanVersion;
+                circuit.SelectedPlacementPlanGeneratedAt = template.SelectedPlacementPlanGeneratedAt;
+                ApplySelectedPlacementItem(circuit, item);
+                circuit.PlacementStrategy = "selected-placement-plan";
+                circuit.LayoutCategory = template.OverflowHandlingMode;
+                store.AddCircuit(circuit);
+                inserted++;
+            }
+
+            return inserted;
+        }
+
+        private static void ApplySelectedPlacementItem(CircuitConfiguration circuit, SelectedPlacementPlanItem item)
+        {
+            int page = item.PageNumber > 0 ? item.PageNumber : item.PageId;
+            circuit.PositionX = (int)Math.Round(item.X, MidpointRounding.AwayFromZero);
+            circuit.PositionY = (int)Math.Round(item.Y, MidpointRounding.AwayFromZero);
+            circuit.PageMark = page <= 0 ? circuit.PageMark : page;
+            circuit.PageTag = FormatPageTag(circuit.PageMark);
+            circuit.MacroWidth = item.Width;
+            circuit.MacroHeight = item.Height;
+            circuit.MacroMinX = item.BboxMinX;
+            circuit.MacroMinY = item.BboxMinY;
+            circuit.MacroMaxX = item.BboxMaxX;
+            circuit.MacroMaxY = item.BboxMaxY;
         }
 
         private static void ApplyManufacturerSuggestion(CircuitConfiguration circuit)
@@ -2681,6 +3986,24 @@ namespace Automation_API.Services
                 PageDescription = source.PageDescription,
                 BookMark = source.BookMark,
                 BookDescription = source.BookDescription,
+                MacroWidth = source.MacroWidth,
+                MacroHeight = source.MacroHeight,
+                MacroMinX = source.MacroMinX,
+                MacroMinY = source.MacroMinY,
+                MacroMaxX = source.MacroMaxX,
+                MacroMaxY = source.MacroMaxY,
+                PlacementStrategy = source.PlacementStrategy,
+                LayoutCategory = source.LayoutCategory,
+                PlacementSource = source.PlacementSource,
+                SqlPlacementOffsetX = source.SqlPlacementOffsetX,
+                SqlPlacementOffsetY = source.SqlPlacementOffsetY,
+                SqlPlacementDiagnosticJson = source.SqlPlacementDiagnosticJson,
+                Quantity = source.Quantity,
+                OverflowHandlingMode = source.OverflowHandlingMode,
+                SelectedPlacementPlan = CloneSelectedPlacementPlan(source.SelectedPlacementPlan),
+                SelectedPlacementPlanVersion = source.SelectedPlacementPlanVersion,
+                SelectedPlacementPlanGeneratedAt = source.SelectedPlacementPlanGeneratedAt,
+                ImportStatus = "Pending",
                 MacroVariables = CloneMacroVariables(source.MacroVariables)
             };
         }
@@ -2699,6 +4022,11 @@ namespace Automation_API.Services
             }
         }
 
+        private static string FormatPageTag(int mark)
+        {
+            return mark <= 0 ? string.Empty : mark.ToString("00", CultureInfo.InvariantCulture);
+        }
+
         private static List<MacroVariableAssignment> CloneMacroVariables(List<MacroVariableAssignment> variables)
         {
             return (variables ?? new List<MacroVariableAssignment>())
@@ -2711,11 +4039,141 @@ namespace Automation_API.Services
                     EntityType = Safe(v.EntityType),
                     Handle = Safe(v.Handle),
                     Layer = Safe(v.Layer),
+                    ComponentTag = Safe(v.ComponentTag),
+                    ComponentName = Safe(v.ComponentName),
+                    PreviewPath = Safe(v.PreviewPath),
                     Line = v.Line,
                     IsSavedOnly = v.IsSavedOnly,
                     Warning = Safe(v.Warning)
                 })
                 .ToList();
+        }
+
+        private static List<SelectedPlacementPlanItem> CloneSelectedPlacementPlan(List<SelectedPlacementPlanItem> items)
+        {
+            return (items ?? new List<SelectedPlacementPlanItem>())
+                .Where(item => item != null)
+                .Select(item => new SelectedPlacementPlanItem
+                {
+                    Index = item.Index,
+                    QuantityIndex = item.QuantityIndex,
+                    MacroId = item.MacroId,
+                    MacroName = Safe(item.MacroName),
+                    PageNumber = item.PageNumber,
+                    PageId = item.PageId,
+                    X = item.X,
+                    Y = item.Y,
+                    Width = item.Width,
+                    Height = item.Height,
+                    BboxMinX = item.BboxMinX,
+                    BboxMinY = item.BboxMinY,
+                    BboxMaxX = item.BboxMaxX,
+                    BboxMaxY = item.BboxMaxY,
+                    FitsUsableArea = item.FitsUsableArea,
+                    Source = Safe(item.Source),
+                    PlacementMode = Safe(item.PlacementMode),
+                    DrawingMode = Safe(item.DrawingMode)
+                })
+                .ToList();
+        }
+
+        private void LogSelectedPlacementPlan(string status, CircuitConfiguration circuit, int exportedOrAppliedCount)
+        {
+            if (circuit == null)
+            {
+                return;
+            }
+
+            LogSelectedPlacementPlan(status, circuit.OverflowHandlingMode, circuit.SelectedPlacementPlan == null ? 0 : circuit.SelectedPlacementPlan.Count, circuit.Quantity, "rows=" + exportedOrAppliedCount.ToString(CultureInfo.InvariantCulture));
+        }
+
+        private void LogSelectedPlacementPlan(string status, string overflowHandlingMode, int itemCount, int quantity, string detail = "")
+        {
+            try
+            {
+                string folder = Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                    "SKA",
+                    "Automation_API");
+                Directory.CreateDirectory(folder);
+                string path = Path.Combine(folder, "selected-placement-plan.log");
+                string line = DateTime.Now.ToString("s", CultureInfo.InvariantCulture)
+                    + " status=" + Safe(status)
+                    + " overflowHandlingMode=" + Safe(overflowHandlingMode)
+                    + " itemCount=" + itemCount.ToString(CultureInfo.InvariantCulture)
+                    + " quantity=" + quantity.ToString(CultureInfo.InvariantCulture)
+                    + (string.IsNullOrWhiteSpace(detail) ? string.Empty : " detail=" + Safe(detail))
+                    + Environment.NewLine;
+                File.AppendAllText(path, line);
+            }
+            catch
+            {
+            }
+        }
+
+        private void LogSqlBusPlacement(SqlBusAlignmentResult result, bool applied)
+        {
+            try
+            {
+                string folder = Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                    "SKA",
+                    "Automation_API");
+                Directory.CreateDirectory(folder);
+                string path = Path.Combine(folder, "sql-bus-placement.log");
+                List<string> lines = new List<string>
+                {
+                    "[SQL BUS PLACEMENT]",
+                    "timestamp=" + DateTime.Now.ToString("s", CultureInfo.InvariantCulture),
+                    "enabled=true",
+                    "applied=" + applied.ToString(CultureInfo.InvariantCulture),
+                    "source=" + Safe(result == null ? string.Empty : result.Source),
+                    "databaseName=" + Safe(result == null ? string.Empty : result.DatabaseName),
+                    "projectId=" + (result == null ? 0 : result.ProjectId).ToString(CultureInfo.InvariantCulture),
+                    "pageFileId=" + (result == null ? 0 : result.PageFileId).ToString(CultureInfo.InvariantCulture),
+                    "pageMark=" + (result == null ? 0 : result.PageMark).ToString(CultureInfo.InvariantCulture),
+                    "R.Y=" + F(result == null || result.R == null ? 0 : result.R.Y) + " R.X=" + F(result == null || result.R == null ? 0 : result.R.XMin) + "-" + F(result == null || result.R == null ? 0 : result.R.XMax),
+                    "S.Y=" + F(result == null || result.S == null ? 0 : result.S.Y) + " S.X=" + F(result == null || result.S == null ? 0 : result.S.XMin) + "-" + F(result == null || result.S == null ? 0 : result.S.XMax),
+                    "T.Y=" + F(result == null || result.T == null ? 0 : result.T.Y) + " T.X=" + F(result == null || result.T == null ? 0 : result.T.XMin) + "-" + F(result == null || result.T == null ? 0 : result.T.XMax),
+                    "selectedAnchor=" + Safe(result == null ? string.Empty : result.SelectedAnchor),
+                    "pageAnchorX=" + F(result == null ? 0 : result.PageAnchorX),
+                    "pageAnchorY=" + F(result == null ? 0 : result.PageAnchorY),
+                    "projectR.X=" + F(result == null ? 0 : result.ProjectRX),
+                    "projectR.Y=" + F(result == null ? 0 : result.ProjectRY),
+                    "projectRSource=" + Safe(result == null ? string.Empty : result.ProjectRSource),
+                    "anchorRuleName=" + Safe(result == null ? string.Empty : result.AnchorRuleName),
+                    "macroAnchorXRelativeToExportPosition=" + F(result == null ? 0 : result.MacroAnchorXRelativeToExportPosition),
+                    "macroAnchorYRelativeToExportPosition=" + F(result == null ? 0 : result.MacroAnchorYRelativeToExportPosition),
+                    "macroR.RelativeX=" + F(result == null ? 0 : result.MacroRRelativeX),
+                    "macroR.RelativeY=" + F(result == null ? 0 : result.MacroRRelativeY),
+                    "deltaR=" + F(result == null ? 0 : result.DeltaR),
+                    "deltaS=" + F(result == null ? 0 : result.DeltaS),
+                    "deltaT=" + F(result == null ? 0 : result.DeltaT),
+                    "macroAnchorSource=" + Safe(result == null ? string.Empty : result.MacroAnchorSource),
+                    "defaultOffsetX=" + F(result == null ? 0 : result.DefaultOffsetX),
+                    "defaultOffsetY=" + F(result == null ? 0 : result.DefaultOffsetY),
+                    "userOffsetX=" + F(result == null ? 0 : result.UserOffsetX),
+                    "userOffsetY=" + F(result == null ? 0 : result.UserOffsetY),
+                    "offsetX=" + F(result == null ? 0 : result.OffsetX),
+                    "offsetY=" + F(result == null ? 0 : result.OffsetY),
+                    "finalPositionXRaw=" + F(result == null ? 0 : result.FinalPositionX),
+                    "finalPositionYRaw=" + F(result == null ? 0 : result.FinalPositionY),
+                    "finalPositionX=" + (result == null ? 0 : result.PositionX).ToString(CultureInfo.InvariantCulture),
+                    "finalPositionY=" + (result == null ? 0 : result.PositionY).ToString(CultureInfo.InvariantCulture),
+                    "fallback=" + (result == null || result.Fallback || !applied).ToString(CultureInfo.InvariantCulture),
+                    "message=" + Safe(result == null ? string.Empty : result.Message),
+                    "warnings=" + (result == null || result.Warnings == null ? string.Empty : string.Join(" | ", result.Warnings.ToArray()))
+                };
+                File.AppendAllText(path, string.Join(Environment.NewLine, lines.ToArray()) + Environment.NewLine);
+            }
+            catch
+            {
+            }
+        }
+
+        private static string F(double value)
+        {
+            return value.ToString("0.###", CultureInfo.InvariantCulture);
         }
 
         private T ConvertPayload<T>(object payload) where T : new()
@@ -2727,6 +4185,178 @@ namespace Automation_API.Services
 
             string json = serializer.Serialize(payload);
             return serializer.Deserialize<T>(json);
+        }
+
+        private string ExtractSymbolCode(object payload)
+        {
+            if (payload == null)
+            {
+                return string.Empty;
+            }
+
+            string json = SerializePayloadForLog(payload);
+            try
+            {
+                Dictionary<string, object> values = serializer.Deserialize<Dictionary<string, object>>(json);
+                if (values != null)
+                {
+                    foreach (KeyValuePair<string, object> item in values)
+                    {
+                        if (string.Equals(item.Key, "symbolCode", StringComparison.OrdinalIgnoreCase)
+                            || string.Equals(item.Key, "technicalCode", StringComparison.OrdinalIgnoreCase))
+                        {
+                            return Safe(Convert.ToString(item.Value, CultureInfo.InvariantCulture));
+                        }
+                    }
+                }
+            }
+            catch
+            {
+            }
+
+            try
+            {
+                SymbolPreviewDiagnosticDto dto = serializer.Deserialize<SymbolPreviewDiagnosticDto>(json);
+                return Safe(FirstNonEmpty(dto == null ? null : dto.SymbolCode, dto == null ? null : dto.symbolCode));
+            }
+            catch
+            {
+                return string.Empty;
+            }
+        }
+
+        private string SerializePayloadForLog(object payload)
+        {
+            try
+            {
+                return payload == null ? string.Empty : serializer.Serialize(payload);
+            }
+            catch (Exception ex)
+            {
+                return "(payload serialization failed: " + ex.Message + ")";
+            }
+        }
+
+        private void LogSymbolPreviewRuntime(string action, string rawPayload, string symbolCode, object result)
+        {
+            try
+            {
+                string folder = Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                    "SKA",
+                    "Automation_API");
+                Directory.CreateDirectory(folder);
+                string path = Path.Combine(folder, "symbol-preview-runtime-debug.log");
+
+                RuntimePreviewPaths paths = BuildRuntimePreviewPaths(symbolCode);
+                string selectedDwg = paths.SelectedDwgPath;
+                string selectedOda = paths.SelectedOdaPath;
+                string shortError = string.Empty;
+
+                SymbolPreviewDiagnosticResult diagnostic = result as SymbolPreviewDiagnosticResult;
+                if (diagnostic != null)
+                {
+                    selectedDwg = FirstNonEmpty(diagnostic.SelectedDwgPath, FirstNonEmpty(diagnostic.ExpectedDwgPath, selectedDwg));
+                    selectedOda = FirstNonEmpty(diagnostic.SelectedOdaPath, FirstNonEmpty(diagnostic.OdaExecutablePath, selectedOda));
+                    shortError = diagnostic.Success ? string.Empty : FirstNonEmpty(diagnostic.ErrorMessage, diagnostic.ConversionMessage);
+                }
+
+                SymbolPreviewResult preview = result as SymbolPreviewResult;
+                if (preview != null)
+                {
+                    selectedDwg = FirstNonEmpty(preview.SelectedDwgPath, FirstNonEmpty(preview.DwgPath, selectedDwg));
+                    selectedOda = FirstNonEmpty(preview.SelectedOdaPath, selectedOda);
+                    shortError = preview.Success ? string.Empty : preview.ErrorMessage;
+                }
+
+                if (string.IsNullOrWhiteSpace(selectedOda))
+                {
+                    selectedOda = new OdaPathResolver().Resolve() ?? string.Empty;
+                }
+
+                string text =
+                    "---- " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture) + " ----" + Environment.NewLine +
+                    "action=" + (action ?? string.Empty) + Environment.NewLine +
+                    "receivedPayloadRaw=" + (rawPayload ?? string.Empty) + Environment.NewLine +
+                    "parsedSymbolCode=" + (symbolCode ?? string.Empty) + Environment.NewLine +
+                    "AppDomain.CurrentDomain.BaseDirectory=" + (AppDomain.CurrentDomain.BaseDirectory ?? string.Empty) + Environment.NewLine +
+                    "Environment.CurrentDirectory=" + Directory.GetCurrentDirectory() + Environment.NewLine +
+                    "Assembly.GetExecutingAssembly().Location=" + typeof(ExaBridge).Assembly.Location + Environment.NewLine +
+                    "ApplicationDataFolder=" + paths.ApplicationDataFolder + Environment.NewLine +
+                    "testedBlockPaths=" + string.Join(" | ", paths.TestedBlockPaths) + Environment.NewLine +
+                    "selectedDwgPath=" + (selectedDwg ?? string.Empty) + Environment.NewLine +
+                    "testedOdaPaths=" + string.Join(" | ", paths.TestedOdaPaths) + Environment.NewLine +
+                    "selectedOdaPath=" + (selectedOda ?? string.Empty) + Environment.NewLine +
+                    "error=" + (shortError ?? string.Empty) + Environment.NewLine;
+
+                File.AppendAllText(path, text);
+            }
+            catch
+            {
+            }
+        }
+
+        private static RuntimePreviewPaths BuildRuntimePreviewPaths(string symbolCode)
+        {
+            RuntimePreviewPaths result = new RuntimePreviewPaths();
+            List<string> appFolders = new List<string>();
+            AddCandidate(appFolders, AppPaths.GetSavedApplicationDataFolder());
+            try
+            {
+                UserConfigurations configurations = new UserConfigurationsStore().Load();
+                AddCandidate(appFolders, configurations == null ? null : configurations.ApplicationDataFolder);
+            }
+            catch
+            {
+            }
+
+            AddCandidate(appFolders, Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
+                "SOLIDWORKS Electrical 2025"));
+
+            result.ApplicationDataFolder = appFolders.FirstOrDefault(Directory.Exists) ?? appFolders.FirstOrDefault() ?? string.Empty;
+            if (!string.IsNullOrWhiteSpace(symbolCode))
+            {
+                foreach (string appFolder in appFolders)
+                {
+                    string blockFolder = Path.Combine(appFolder, "Block");
+                    foreach (string extension in new[] { ".dwg", ".DWG", ".ewg", ".EWG" })
+                    {
+                        string candidate = Path.Combine(blockFolder, symbolCode + extension);
+                        bool exists = File.Exists(candidate);
+                        result.TestedBlockPaths.Add(candidate + " exists=" + exists);
+                        if (exists && string.IsNullOrWhiteSpace(result.SelectedDwgPath))
+                        {
+                            result.SelectedDwgPath = candidate;
+                        }
+                    }
+                }
+            }
+
+            foreach (string candidate in new OdaPathResolver().GetDirectCandidates())
+            {
+                bool exists = File.Exists(candidate);
+                result.TestedOdaPaths.Add(candidate + " exists=" + exists);
+                if (exists && string.IsNullOrWhiteSpace(result.SelectedOdaPath))
+                {
+                    result.SelectedOdaPath = candidate;
+                }
+            }
+
+            return result;
+        }
+
+        private static void AddCandidate(List<string> candidates, string value)
+        {
+            if (!string.IsNullOrWhiteSpace(value) && !candidates.Contains(value, StringComparer.OrdinalIgnoreCase))
+            {
+                candidates.Add(value);
+            }
+        }
+
+        private static string FirstNonEmpty(string first, string second)
+        {
+            return string.IsNullOrWhiteSpace(first) ? (second ?? string.Empty) : first;
         }
 
         private static Guid ParseGuid(string value, string error)
@@ -2784,6 +4414,7 @@ namespace Automation_API.Services
         {
             public int Mark { get; set; }
             public string Tag { get; set; }
+            public int FileId { get; set; }
             public int FileType { get; set; }
             public string Description { get; set; }
         }
@@ -2880,6 +4511,37 @@ namespace Automation_API.Services
             public int Quantity { get; set; }
         }
 
+        private class MacroVariablesDto
+        {
+            public List<MacroVariableAssignment> MacroVariables { get; set; }
+        }
+
+        private class SymbolPreviewDiagnosticDto
+        {
+            public string SymbolCode { get; set; }
+            public string symbolCode { get; set; }
+            public string TechnicalCode { get; set; }
+            public string technicalCode { get; set; }
+        }
+
+        private class RuntimePreviewPaths
+        {
+            public string ApplicationDataFolder { get; set; }
+            public string SelectedDwgPath { get; set; }
+            public string SelectedOdaPath { get; set; }
+            public List<string> TestedBlockPaths { get; set; }
+            public List<string> TestedOdaPaths { get; set; }
+
+            public RuntimePreviewPaths()
+            {
+                ApplicationDataFolder = string.Empty;
+                SelectedDwgPath = string.Empty;
+                SelectedOdaPath = string.Empty;
+                TestedBlockPaths = new List<string>();
+                TestedOdaPaths = new List<string>();
+            }
+        }
+
         private class IdDto
         {
             public string Id { get; set; }
@@ -2936,6 +4598,18 @@ namespace Automation_API.Services
             public string BookDescription { get; set; }
             public int Quantity { get; set; }
             public string PartialFitDecision { get; set; }
+            public string OverflowHandlingMode { get; set; }
+            public List<SelectedPlacementPlanItem> SelectedPlacementPlan { get; set; }
+            public string SelectedPlacementPlanVersion { get; set; }
+            public string SelectedPlacementPlanGeneratedAt { get; set; }
+            public string PlacementSource { get; set; }
+            public double SqlPlacementOffsetX { get; set; }
+            public double SqlPlacementOffsetY { get; set; }
+            public string SqlPlacementDiagnosticJson { get; set; }
+            public bool AllowSqlPlacementFallback { get; set; }
+            public int ProjectId { get; set; }
+            public int PageFileId { get; set; }
+            public string PageDwgPath { get; set; }
             public List<MacroVariableAssignment> MacroVariables { get; set; }
         }
     }

@@ -1,4 +1,4 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8" />
@@ -124,19 +124,24 @@
               <p class="muted">Circuits created in this configuration.</p>
             </div>
           </div>
-          <div class="table-wrap">
-            <table>
+            <div class="table-wrap">
+              <div class="sql-placement-diagnostic" id="excelPlacementDiagnosticPanel" hidden>
+                <strong>Placement diagnostic</strong>
+                <pre id="excelPlacementDiagnosticDetails"></pre>
+              </div>
+              <table>
               <thead>
                 <tr>
                   <th></th>
                   <th>Macro/Circuit ID</th>
                   <th>Macro Name</th>
+                  <th>Status</th>
                   <th>Macro Description</th>
                   <th>Load Power</th>
                 </tr>
               </thead>
               <tbody id="circuitsBody">
-                <tr><td colspan="5" class="empty">No circuits configured.</td></tr>
+                <tr><td colspan="6" class="empty">No circuits configured.</td></tr>
               </tbody>
             </table>
           </div>
@@ -210,6 +215,10 @@
               Application Data Folder
               <input id="configApplicationDataFolder" placeholder="C:\ProgramData\SOLIDWORKS Electrical" />
             </label>
+            <label class="span-2">
+              Default schematic title block
+              <input id="configDefaultSchematicTitleBlock" placeholder="IEC_A3" />
+            </label>
             <label class="checkline span-2">
               <input id="configUseFullPageAutomatically" type="checkbox" checked />
               Use full page automatically
@@ -225,10 +234,12 @@
             <div class="span-2 toolbar">
               <button type="submit" class="primary">Save Configurations</button>
               <button type="button" class="ghost" id="validateConfigurationsBtn">Validate Folder</button>
+              <button type="button" class="ghost" id="validateTitleBlockBtn">Validate title block</button>
             </div>
             <div class="span-2 validation-status" id="configurationValidation">
               <span id="applicationDataFolderStatus">Application Data Folder: not validated</span>
               <span id="macroFolderStatus">Macro Folder: not validated</span>
+              <span id="titleBlockStatus">Title block: not validated</span>
             </div>
           </form>
         </section>
@@ -285,6 +296,14 @@
           <input id="manualPositionToggle" type="checkbox" />
           Advanced: manual position
         </label>
+        <label class="span-2">
+          Positioning mode
+          <select id="placementModeSelect">
+            <option value="auto" selected>Automatic</option>
+            <option value="manual">Manual</option>
+            <option value="sql-bus-alignment">Use SQL busbars</option>
+          </select>
+        </label>
         <label class="manual-position-field" hidden>
           Position X
           <input id="modalPositionX" type="number" step="1" placeholder="20" />
@@ -292,6 +311,14 @@
         <label class="manual-position-field" hidden>
           Position Y
           <input id="modalPositionY" type="number" step="1" placeholder="20" />
+        </label>
+        <label class="sql-placement-field" hidden>
+          SQL Offset X
+          <input id="sqlPlacementOffsetX" type="number" step="0.01" value="0" />
+        </label>
+        <label class="sql-placement-field" hidden>
+          SQL Offset Y
+          <input id="sqlPlacementOffsetY" type="number" step="0.01" value="0" />
         </label>
         <label id="fileTypeField" hidden>
           File Type
@@ -320,15 +347,110 @@
       <div class="variables-panel">
         <div>
           <strong>Smart placement</strong>
-          <p class="muted" id="macroPlacementInfo">Select a macro to analyze geometry and calculate automatic placement.</p>
-        </div>
-        <div id="macroVariables" class="variable-list">
-          <div class="variable-row">
-            <input placeholder="Variable name" disabled />
-            <input placeholder="Value" disabled />
-            <button type="button" class="ghost" disabled>Component Library</button>
+          <div class="muted" id="macroPlacementInfo">Select a macro to analyze geometry and calculate automatic placement.</div>
+          <div class="page-layout-preview" id="pageLayoutPreviewPanel">
+            <div class="page-layout-preview-header">
+              <strong>Page layout preview</strong>
+              <div class="page-layout-actions">
+                <button type="button" class="ghost tiny" id="refreshLayoutPreviewBtn">Refresh layout preview</button>
+              </div>
+            </div>
+            <div class="page-layout-canvas" id="pageLayoutPreviewCanvas">
+              <span>Preview not available</span>
+            </div>
+            <div class="page-layout-overflow" id="pageLayoutOverflowPanel" hidden></div>
+            <div class="page-layout-tabs" id="pageLayoutPreviewTabs"></div>
+            <div class="page-layout-badges" id="pageLayoutPreviewBadges"></div>
           </div>
+          <details class="bus-alignment-panel" id="busWireAlignmentPanel">
+            <summary>Bus wire alignment diagnostic</summary>
+            <div class="bus-alignment-actions">
+              <button type="button" class="ghost tiny" id="diagnoseBusAlignmentBtn">Diagnose bus alignment</button>
+              <button type="button" class="ghost tiny" id="diagnosePageDrawingPathBtn">Diagnose page drawing path</button>
+              <button type="button" class="ghost tiny" id="auditProjectRstSqlBusBtn">Audit R/S/T from SQL</button>
+              <button type="button" class="ghost tiny" id="diagnoseSqlPlacementBtn">Diagnose SQL placement</button>
+              <button type="button" class="ghost tiny" id="calibrateSqlMacroAnchorsBtn">Calibrate imported SQL anchors</button>
+            </div>
+            <div class="bus-alignment-status" id="busWireAlignmentStatus">Diagnostic not run.</div>
+            <div class="bus-alignment-preview" id="busWireAlignmentPreview"></div>
+            <div class="page-layout-badges" id="busWireAlignmentBadges"></div>
+            <div class="rst-sql-audit-panel" id="projectRstSqlBusAuditPanel" hidden>
+              <div class="bus-alignment-status" id="projectRstSqlBusAuditStatus">SQL R/S/T audit not run.</div>
+              <div class="bus-alignment-preview" id="projectRstSqlBusAuditPreview"></div>
+              <div class="page-layout-badges" id="projectRstSqlBusAuditBadges"></div>
+              <pre id="projectRstSqlBusAuditDetails"></pre>
+            </div>
+            <pre id="busWireAlignmentDetails"></pre>
+          </details>
+          <div class="sql-placement-diagnostic" id="sqlPlacementDiagnosticPanel" hidden>
+            <strong>SQL positioning diagnostic</strong>
+            <pre id="sqlPlacementDiagnosticDetails"></pre>
+          </div>
+          <div class="sql-placement-diagnostic" id="sqlAnchorCalibrationPanel" hidden>
+            <strong>SQL anchor calibration</strong>
+            <pre id="sqlAnchorCalibrationDetails"></pre>
+          </div>
+          <div id="macroPlacementDebugInfo"></div>
         </div>
+      </div>
+      <div id="macroVariables" hidden></div>
+
+      <div class="variables-panel">
+        <div class="panel-heading-row">
+          <strong>Macro variables</strong>
+          <button type="button" class="ghost tiny" id="macroDiagnoseBtn">Diagnose macro</button>
+        </div>
+        <div id="macroGeneralVariables" class="variable-list">
+          <p class="muted">No editable macro variables detected.</p>
+        </div>
+        <details id="macroDiagnosticDetails" class="macro-diagnostic" hidden>
+          <summary>Diagnostic details</summary>
+          <pre id="macroDiagnosticOutput"></pre>
+        </details>
+      </div>
+
+      <div class="variables-panel">
+        <div class="panel-heading-row">
+          <strong>Manufacturer parts</strong>
+          <label class="switch-label" title="Groups only the visual cards. Each slot keeps its own selected part.">
+            <input type="checkbox" id="groupManufacturerSymbolsToggle" />
+            <span>Group identical symbols</span>
+          </label>
+        </div>
+        <div id="manufacturerParts" class="manufacturer-parts">
+          <p class="muted">No manufacturer part variables detected.</p>
+        </div>
+        <details class="macro-diagnostic api-discovery-panel" id="manufacturerPartApiDiscoveryPanel" hidden>
+          <summary>Manufacturer Part API Discovery</summary>
+          <div class="api-discovery-actions">
+            <button type="button" class="ghost tiny" id="discoverManufacturerPartApiBtn">Discover API</button>
+            <button type="button" class="ghost tiny api-fixed-test-btn" data-test-name="environmentManufacturerPartManager">Test env.getEwManufacturerPartManager</button>
+            <button type="button" class="ghost tiny api-fixed-test-btn" data-test-name="globalManagerGetCount">Test global getCount</button>
+            <button type="button" class="ghost tiny api-fixed-test-btn" data-test-name="globalManagerGetArray">Test global getArray</button>
+            <button type="button" class="ghost tiny api-fixed-test-btn" data-test-name="globalManagerFindByManufacturerAndReference">Test global findByRef</button>
+            <button type="button" class="ghost tiny api-fixed-test-btn" data-test-name="globalManagerFilters">Test global filters</button>
+            <button type="button" class="ghost tiny api-fixed-test-btn" data-test-name="projectManufacturerPartManager">Test project part manager</button>
+            <button type="button" class="ghost tiny api-fixed-test-btn" data-test-name="contextualSelectorShow">Test contextual selector.show</button>
+          </div>
+          <p class="muted" id="manufacturerPartApiDiscoveryStatus">Discovery not run.</p>
+          <div class="table-wrap api-discovery-results">
+            <table>
+              <thead>
+                <tr>
+                  <th>Type/interface</th>
+                  <th>Member</th>
+                  <th>Signature</th>
+                  <th>Score</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="manufacturerPartApiDiscoveryBody">
+                <tr><td colspan="5" class="empty">No discovery yet.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <pre id="manufacturerPartApiTestOutput"></pre>
+        </details>
       </div>
 
       <div class="modal-actions">
@@ -351,6 +473,75 @@
         <button type="button" class="primary" id="partialFitSplitBtn">Create new page for the rest</button>
         <button type="button" class="ghost" id="partialFitOnlyBtn">Adjust to maximum fit</button>
         <button type="button" class="danger" id="partialFitCancelBtn">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="partPickerModal" hidden>
+    <div class="modal part-modal">
+      <div class="modal-header">
+        <div>
+          <span class="eyebrow">Manufacturer catalog</span>
+          <h2>Choose manufacturer part</h2>
+        </div>
+        <button type="button" class="icon-btn" id="closePartPickerModal">&times;</button>
+      </div>
+
+      <div class="part-suggestions" id="partSuggestions">
+        <div>
+          <strong>Suggested filters</strong>
+          <p class="muted" id="partSuggestionText">Select a component to see suggestions.</p>
+        </div>
+        <div class="suggestion-actions" id="partSuggestionActions"></div>
+      </div>
+
+      <div class="part-search-grid">
+        <label>
+          Search
+          <input id="partSearchQuery" placeholder="Reference, manufacturer, description..." />
+        </label>
+        <label>
+          Manufacturer
+          <input id="partSearchManufacturer" placeholder="Schneider, Siemens..." list="manufacturerFacetOptions" />
+        </label>
+        <label>
+          Classification
+          <input id="partSearchClassification" placeholder="Contactor, breaker..." list="classificationFacetOptions" />
+        </label>
+        <button type="button" class="primary" id="partSearchBtn">Search</button>
+        <button type="button" class="ghost" id="openSwePartLibraryBtn">Select from library</button>
+      </div>
+      <datalist id="manufacturerFacetOptions"></datalist>
+      <datalist id="classificationFacetOptions"></datalist>
+
+      <p class="muted" id="partPickerStatus">Enter filters and search.</p>
+      <div class="part-details-panel" id="partDetailsPanel">
+        <span class="muted">Select a row to inspect catalog details.</span>
+      </div>
+      <div class="table-wrap part-results">
+        <table>
+          <thead>
+            <tr>
+              <th>Manufacturer</th>
+              <th>Reference</th>
+              <th>Description</th>
+              <th>Classification</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="partResultsBody">
+            <tr><td colspan="5" class="empty">No search yet.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="part-pagination">
+        <button type="button" class="ghost tiny" id="partPrevPageBtn">Previous</button>
+        <span class="muted" id="partPaginationText">No pages</span>
+        <button type="button" class="ghost tiny" id="partNextPageBtn">Next</button>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="ghost" id="cancelPartPickerBtn">Cancel</button>
       </div>
     </div>
   </div>

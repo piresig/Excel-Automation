@@ -34,6 +34,36 @@
     <Compile Include="..\Domain\MacroPlacement.cs">
       <Link>Domain\MacroPlacement.cs</Link>
     </Compile>
+    <Compile Include="..\Domain\MacroPlacementAnchor.cs">
+      <Link>Domain\MacroPlacementAnchor.cs</Link>
+    </Compile>
+    <Compile Include="..\Domain\ProjectRstSqlBusAudit.cs">
+      <Link>Domain\ProjectRstSqlBusAudit.cs</Link>
+    </Compile>
+    <Compile Include="..\Domain\BusWireAlignmentRequest.cs">
+      <Link>Domain\BusWireAlignmentRequest.cs</Link>
+    </Compile>
+    <Compile Include="..\Domain\BusWireAlignmentResult.cs">
+      <Link>Domain\BusWireAlignmentResult.cs</Link>
+    </Compile>
+    <Compile Include="..\Domain\BusWireCandidate.cs">
+      <Link>Domain\BusWireCandidate.cs</Link>
+    </Compile>
+    <Compile Include="..\Domain\BusWireGroupCandidate.cs">
+      <Link>Domain\BusWireGroupCandidate.cs</Link>
+    </Compile>
+    <Compile Include="..\Domain\MacroConnectionAnchor.cs">
+      <Link>Domain\MacroConnectionAnchor.cs</Link>
+    </Compile>
+    <Compile Include="..\Domain\MotorStarterFeederPatternDiagnostic.cs">
+      <Link>Domain\MotorStarterFeederPatternDiagnostic.cs</Link>
+    </Compile>
+    <Compile Include="..\Domain\SqlBusPlacement.cs">
+      <Link>Domain\SqlBusPlacement.cs</Link>
+    </Compile>
+    <Compile Include="..\Domain\SqlBusMacroAnchorCalibration.cs">
+      <Link>Domain\SqlBusMacroAnchorCalibration.cs</Link>
+    </Compile>
     <Compile Include="..\Services\SmartPlacementEngine.cs">
       <Link>Services\SmartPlacementEngine.cs</Link>
     </Compile>
@@ -45,6 +75,18 @@
     </Compile>
     <Compile Include="..\Services\PlacementExecutionPlanner.cs">
       <Link>Services\PlacementExecutionPlanner.cs</Link>
+    </Compile>
+    <Compile Include="..\Services\MotorStarterFeederPatternAnalyzer.cs">
+      <Link>Services\MotorStarterFeederPatternAnalyzer.cs</Link>
+    </Compile>
+    <Compile Include="..\Services\SqlBusPlacementCalculator.cs">
+      <Link>Services\SqlBusPlacementCalculator.cs</Link>
+    </Compile>
+    <Compile Include="..\Services\SqlBusMacroAnchorCalibrationService.cs">
+      <Link>Services\SqlBusMacroAnchorCalibrationService.cs</Link>
+    </Compile>
+    <Compile Include="..\Services\MacroPlacementAnchorResolver.cs">
+      <Link>Services\MacroPlacementAnchorResolver.cs</Link>
     </Compile>
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />

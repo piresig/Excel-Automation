@@ -52,6 +52,16 @@
     <LangVersion>7.3</LangVersion>
     <ErrorReport>prompt</ErrorReport>
   </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)' == 'ReleaseNoCom|x64'">
+    <OutputPath>bin\x64\ReleaseNoCom\</OutputPath>
+    <DefineConstants>TRACE</DefineConstants>
+    <Optimize>true</Optimize>
+    <DebugType>pdbonly</DebugType>
+    <PlatformTarget>x64</PlatformTarget>
+    <LangVersion>7.3</LangVersion>
+    <ErrorReport>prompt</ErrorReport>
+    <RegisterForComInterop>false</RegisterForComInterop>
+  </PropertyGroup>
   <PropertyGroup>
     <SignAssembly>true</SignAssembly>
   </PropertyGroup>
@@ -71,6 +81,10 @@
     <Reference Include="DocumentFormat.OpenXml.Framework, Version=3.1.1.0, Culture=neutral, PublicKeyToken=8fb06cb64d019a17, processorArchitecture=MSIL">
       <HintPath>packages\DocumentFormat.OpenXml.Framework.3.1.1\lib\net46\DocumentFormat.OpenXml.Framework.dll</HintPath>
     </Reference>
+    <Reference Include="eDrawings.Interop.EModelViewControl" Condition="Exists('dll\eDrawings.Interop.EModelViewControl.dll')">
+      <HintPath>dll\eDrawings.Interop.EModelViewControl.dll</HintPath>
+      <EmbedInteropTypes>False</EmbedInteropTypes>
+    </Reference>
     <Reference Include="Microsoft.Bcl.HashCode, Version=1.0.0.0, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51, processorArchitecture=MSIL">
       <HintPath>packages\Microsoft.Bcl.HashCode.1.1.1\lib\net461\Microsoft.Bcl.HashCode.dll</HintPath>
     </Reference>
@@ -81,7 +95,6 @@
     <Reference Include="Microsoft.Web.WebView2.WinForms, Version=1.0.2903.40, Culture=neutral, PublicKeyToken=2a8ab48044d2601e, processorArchitecture=MSIL">
       <HintPath>packages\Microsoft.Web.WebView2.1.0.2903.40\lib\net462\Microsoft.Web.WebView2.WinForms.dll</HintPath>
     </Reference>
-    <Reference Include="System.Web.Extensions" />
     <Reference Include="RBush, Version=4.0.0.0, Culture=neutral, PublicKeyToken=c77e27b81f4d0187, processorArchitecture=MSIL">
       <HintPath>packages\RBush.Signed.4.0.0\lib\net47\RBush.dll</HintPath>
     </Reference>
@@ -89,15 +102,25 @@
       <HintPath>packages\SixLabors.Fonts.1.0.1\lib\netstandard2.0\SixLabors.Fonts.dll</HintPath>
     </Reference>
     <Reference Include="System" />
-    <Reference Include="System.Data.SQLite, Version=1.0.119.0, Culture=neutral, PublicKeyToken=db937bc2d44ff139, processorArchitecture=MSIL">
-      <HintPath>packages\Stub.System.Data.SQLite.Core.NetFramework.1.0.119\lib\net46\System.Data.SQLite.dll</HintPath>
-    </Reference>
+    <Reference Include="System.Core" />
+    <Reference Include="System.Data" />
+    <Reference Include="System.Data.DataSetExtensions" />
+    <Reference Include="System.Deployment" />
     <Reference Include="System.DirectoryServices" />
     <Reference Include="System.Drawing" />
     <Reference Include="System.IO.Compression.FileSystem" />
+    <Reference Include="System.Numerics" />
+    <Reference Include="System.Runtime.Serialization" />
+    <Reference Include="System.Web.Extensions" />
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Xml" />
+    <Reference Include="System.Xml.Linq" />
+    <Reference Include="WindowsBase" />
+    <Reference Include="System.Data.SQLite, Version=1.0.119.0, Culture=neutral, PublicKeyToken=db937bc2d44ff139, processorArchitecture=MSIL">
+      <HintPath>packages\Stub.System.Data.SQLite.Core.NetFramework.1.0.119\lib\net46\System.Data.SQLite.dll</HintPath>
+    </Reference>
     <Reference Include="System.IO, Version=4.1.1.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a, processorArchitecture=MSIL">
       <HintPath>packages\System.IO.4.3.0\lib\net462\System.IO.dll</HintPath>
-      <Private>True</Private>
       <Private>True</Private>
     </Reference>
     <Reference Include="System.IO.Packaging, Version=10.0.0.8, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a, processorArchitecture=MSIL">
@@ -109,72 +132,107 @@
     <Reference Include="System.Runtime, Version=4.1.1.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a, processorArchitecture=MSIL">
       <HintPath>packages\System.Runtime.4.3.0\lib\net462\System.Runtime.dll</HintPath>
       <Private>True</Private>
-      <Private>True</Private>
     </Reference>
-    <Reference Include="System.Windows.Forms" />
-    <Reference Include="System.Xml.Linq" />
-    <Reference Include="System.Data" />
-    <Reference Include="System.Xml" />
-    <Reference Include="WindowsBase" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="Domain\BusWireAlignmentPreviewItem.cs" />
+    <Compile Include="Domain\BusWireAlignmentRequest.cs" />
+    <Compile Include="Domain\BusWireAlignmentResult.cs" />
+    <Compile Include="Domain\BusWireCandidate.cs" />
+    <Compile Include="Domain\BusWireGroupCandidate.cs" />
     <Compile Include="Domain\CircuitConfiguration.cs" />
     <Compile Include="Domain\CircuitCurrentCalculator.cs" />
+    <Compile Include="Domain\MacroComponentSlot.cs" />
+    <Compile Include="Domain\MacroConnectionAnchor.cs" />
     <Compile Include="Domain\MacroGeometry.cs" />
     <Compile Include="Domain\MacroPlacement.cs" />
+    <Compile Include="Domain\MacroPlacementAnchor.cs" />
+    <Compile Include="Domain\MacroSvgPreviewResult.cs" />
     <Compile Include="Domain\MacroVariableAssignment.cs" />
+    <Compile Include="Domain\ManufacturerPartCandidate.cs" />
+    <Compile Include="Domain\ManufacturerPartLibraryFacet.cs" />
+    <Compile Include="Domain\ManufacturerPartLibraryResponse.cs" />
+    <Compile Include="Domain\ManufacturerPartSearchRequest.cs" />
+    <Compile Include="Domain\ManufacturerPartSearchResult.cs" />
+    <Compile Include="Domain\MotorStarterFeederPatternDiagnostic.cs" />
+    <Compile Include="Domain\PageDrawingPathResolveResult.cs" />
+    <Compile Include="Domain\PageLayoutPreviewArea.cs" />
+    <Compile Include="Domain\PageLayoutPreviewItem.cs" />
+    <Compile Include="Domain\PageLayoutPreviewPage.cs" />
+    <Compile Include="Domain\PageLayoutPreviewRequest.cs" />
+    <Compile Include="Domain\PageLayoutPreviewResult.cs" />
     <Compile Include="Domain\ProjectConfiguration.cs" />
+    <Compile Include="Domain\ProjectRstSqlBusAudit.cs" />
+    <Compile Include="Domain\RstDetectionAudit.cs" />
+    <Compile Include="Domain\SelectedPlacementPlanItem.cs" />
+    <Compile Include="Domain\SqlBusMacroAnchorCalibration.cs" />
+    <Compile Include="Domain\SqlBusPlacement.cs" />
+    <Compile Include="Domain\SymbolPreviewDiagnosticResult.cs" />
+    <Compile Include="Domain\SymbolPreviewResult.cs" />
     <Compile Include="Domain\UserConfigurations.cs" />
+    <Compile Include="Services\BusWireAlignmentDiagnosticService.cs" />
+    <Compile Include="Services\DxfGeometryReader.cs" />
+    <Compile Include="Services\DxfToSvgSymbolPreviewService.cs" />
+    <Compile Include="Services\ExaBridge.cs" />
     <Compile Include="Services\ExcelConfigurationStore.cs" />
-    <Compile Include="Services\MacroFolderResolveResult.cs" />
+    <Compile Include="Services\MacroComponentSlotBuilder.cs" />
+    <Compile Include="Services\MacroDiagnosticService.cs" />
+    <Compile Include="Services\MacroFileTypeResolver.cs" />
     <Compile Include="Services\MacroFolderResolver.cs" />
+    <Compile Include="Services\MacroFolderResolveResult.cs" />
     <Compile Include="Services\MacroGeometryAnalyzer.cs" />
     <Compile Include="Services\MacroGeometryCache.cs" />
     <Compile Include="Services\MacroGeometryCacheStore.cs" />
     <Compile Include="Services\MacroGeometryService.cs" />
-    <Compile Include="Services\MacroFileTypeResolver.cs" />
     <Compile Include="Services\MacroLayoutPlanner.cs" />
+    <Compile Include="Services\MacroPlacementAnchorResolver.cs" />
+    <Compile Include="Services\MacroSvgPreviewService.cs" />
     <Compile Include="Services\MacroVariableAnalyzer.cs" />
+    <Compile Include="Services\ManufacturerPartApiDiscoveryService.cs" />
+    <Compile Include="Services\ManufacturerPartCatalogService.cs" />
+    <Compile Include="Services\ManufacturerPartLibrarySearchService.cs" />
+    <Compile Include="Services\MotorStarterFeederPatternAnalyzer.cs" />
+    <Compile Include="Services\MotorStarterFeederPatternDiagnosticService.cs" />
     <Compile Include="Services\OdaDxfConverter.cs" />
     <Compile Include="Services\OdaPathResolver.cs" />
-    <Compile Include="Services\DxfGeometryReader.cs" />
+    <Compile Include="Services\PageDrawingPathResolver.cs" />
+    <Compile Include="Services\PageLayoutPreviewService.cs" />
     <Compile Include="Services\PlacementExecutionPlanner.cs" />
-    <Compile Include="Services\SqliteMacroGeometryReader.cs" />
+    <Compile Include="Services\ProjectRstSqlBusReader.cs" />
+    <Compile Include="Services\RstDetectionAuditService.cs" />
+    <Compile Include="Services\SelectedPlacementPlanValidator.cs" />
     <Compile Include="Services\SmartPlacementEngine.cs" />
     <Compile Include="Services\SolidWorksElectricalAutomationService.cs" />
+    <Compile Include="Services\SqlBusMacroAnchorCalibrationService.cs" />
+    <Compile Include="Services\SqlBusPlacementCalculator.cs" />
+    <Compile Include="Services\SqliteMacroGeometryReader.cs" />
+    <Compile Include="Services\SweManufacturerPartSelectionService.cs" />
+    <Compile Include="Services\SweSymbolMetadataService.cs" />
+    <Compile Include="Services\SymbolPreviewDiagnosticService.cs" />
     <Compile Include="Services\UserConfigurationsStore.cs" />
-    <Compile Include="Comandos\ClasseViewProjeto.cs" />
     <Compile Include="Comandos\AppPaths.cs" />
-    <Compile Include="Comandos\Frm_ExaWebHost.cs">
-      <SubType>Form</SubType>
-    </Compile>
-    <Compile Include="Services\ExaBridge.cs" />
-    <Compile Include="Comandos\Frm_ListPart.cs">
-      <SubType>Form</SubType>
-    </Compile>
-    <Compile Include="Comandos\Frm_ListPart.Designer.cs">
-      <DependentUpon>Frm_ListPart.cs</DependentUpon>
-    </Compile>
-    <Compile Include="Comandos\Metodos_CM.cs" />
+    <Compile Include="Comandos\ClasseViewProjeto.cs" />
+    <Compile Include="Comandos\ClassViewerComponentes.cs" />
     <Compile Include="Comandos\Frm_ConfigMacro.cs">
       <SubType>Form</SubType>
     </Compile>
-    <Compile Include="Comandos\Frm_ConfigMacro.Designer.cs">
-      <DependentUpon>Frm_ConfigMacro.cs</DependentUpon>
+    <Compile Include="Comandos\Frm_ConfigMacro.Designer.cs" />
+    <Compile Include="Comandos\Frm_ExaWebHost.cs">
+      <SubType>Form</SubType>
     </Compile>
+    <Compile Include="Comandos\Frm_ListPart.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Comandos\Frm_ListPart.Designer.cs" />
     <Compile Include="Comandos\Frm_MenuExcel.cs">
       <SubType>Form</SubType>
     </Compile>
-    <Compile Include="Comandos\Frm_MenuExcel.Designer.cs">
-      <DependentUpon>Frm_MenuExcel.cs</DependentUpon>
-    </Compile>
+    <Compile Include="Comandos\Frm_MenuExcel.Designer.cs" />
     <Compile Include="Comandos\Frm_Start.cs">
       <SubType>Form</SubType>
     </Compile>
-    <Compile Include="Comandos\Frm_Start.Designer.cs">
-      <DependentUpon>Frm_Start.cs</DependentUpon>
-    </Compile>
-    <Compile Include="Comandos\ClassViewerComponentes.cs" />
+    <Compile Include="Comandos\Frm_Start.Designer.cs" />
+    <Compile Include="Comandos\Metodos_CM.cs" />
     <Compile Include="Comandos\PlanilhaGerenciador.cs" />
     <Compile Include="Comandos\TrabalhoBD.cs" />
     <Compile Include="Prog_Excel.cs" />
@@ -206,18 +264,7 @@
     </COMReference>
   </ItemGroup>
   <ItemGroup>
-    <EmbeddedResource Include="Comandos\Frm_ConfigMacro.resx">
-      <DependentUpon>Frm_ConfigMacro.cs</DependentUpon>
-    </EmbeddedResource>
-    <EmbeddedResource Include="Comandos\Frm_ListPart.resx">
-      <DependentUpon>Frm_ListPart.cs</DependentUpon>
-    </EmbeddedResource>
-    <EmbeddedResource Include="Comandos\Frm_MenuExcel.resx">
-      <DependentUpon>Frm_MenuExcel.cs</DependentUpon>
-    </EmbeddedResource>
-    <EmbeddedResource Include="Comandos\Frm_Start.resx">
-      <DependentUpon>Frm_Start.cs</DependentUpon>
-    </EmbeddedResource>
+    <EmbeddedResource Include="Comandos\*.resx" />
     <EmbeddedResource Include="Properties\Resources.resx">
       <Generator>ResXFileCodeGenerator</Generator>
       <LastGenOutput>Resources.Designer.cs</LastGenOutput>
@@ -228,7 +275,6 @@
     <None Include="Automation_API.snk" />
     <None Include="packages.config" />
     <None Include="packages\Stub.System.Data.SQLite.Core.NetFramework.1.0.119\build\net46\x64\SQLite.Interop.dll">
-      <Link>x64\SQLite.Interop.dll</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
   </ItemGroup>
@@ -240,8 +286,6 @@
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
     <None Include="Resources\Logo_SKA.png" />
-  </ItemGroup>
-  <ItemGroup>
     <None Include="Resources\Logo_SKA1.png" />
   </ItemGroup>
   <ItemGroup>
@@ -261,11 +305,12 @@
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
   </ItemGroup>
+  <ItemGroup>
+    <Folder Include="x64\" />
+  </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
   <Import Project="packages\Microsoft.Web.WebView2.1.0.2903.40\build\Microsoft.Web.WebView2.targets" Condition="Exists('packages\Microsoft.Web.WebView2.1.0.2903.40\build\Microsoft.Web.WebView2.targets')" />
   <PropertyGroup>
-    <PostBuildEvent>C:\WINDOWS\Microsoft.NET\Framework64\v4.0.30319\regasm.exe "$(TargetPath)" /codebase
-
-</PostBuildEvent>
+    <PostBuildEvent Condition="'$(Configuration)' != 'ReleaseNoCom'">C:\WINDOWS\Microsoft.NET\Framework64\v4.0.30319\regasm.exe "$(TargetPath)" /codebase</PostBuildEvent>
   </PropertyGroup>
 </Project>

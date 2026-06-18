@@ -10,6 +10,9 @@ namespace Automation_API.Domain
         public string EntityType { get; set; }
         public string Handle { get; set; }
         public string Layer { get; set; }
+        public string ComponentTag { get; set; }
+        public string ComponentName { get; set; }
+        public string PreviewPath { get; set; }
         public int Line { get; set; }
         public bool IsSavedOnly { get; set; }
         public string Warning { get; set; }
@@ -22,6 +25,9 @@ namespace Automation_API.Domain
             EntityType = string.Empty;
             Handle = string.Empty;
             Layer = string.Empty;
+            ComponentTag = string.Empty;
+            ComponentName = string.Empty;
+            PreviewPath = string.Empty;
             Warning = string.Empty;
         }
     }

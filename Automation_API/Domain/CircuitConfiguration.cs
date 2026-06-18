@@ -37,6 +37,16 @@ namespace Automation_API.Domain
         public double MacroMaxY { get; set; }
         public string PlacementStrategy { get; set; }
         public string LayoutCategory { get; set; }
+        public string PlacementSource { get; set; }
+        public double SqlPlacementOffsetX { get; set; }
+        public double SqlPlacementOffsetY { get; set; }
+        public string SqlPlacementDiagnosticJson { get; set; }
+        public string ImportStatus { get; set; }
+        public int Quantity { get; set; }
+        public string OverflowHandlingMode { get; set; }
+        public List<SelectedPlacementPlanItem> SelectedPlacementPlan { get; set; }
+        public string SelectedPlacementPlanVersion { get; set; }
+        public string SelectedPlacementPlanGeneratedAt { get; set; }
         public List<MacroVariableAssignment> MacroVariables { get; set; }
 
         public CircuitConfiguration()
@@ -52,12 +62,20 @@ namespace Automation_API.Domain
             ManufacturerPartReference = string.Empty;
             ComponentLibraryPath = string.Empty;
             CircuitDescription = string.Empty;
-            PageMode = string.Empty;
             PageTag = string.Empty;
+            PageMode = string.Empty;
             PageDescription = string.Empty;
             BookDescription = string.Empty;
             PlacementStrategy = string.Empty;
             LayoutCategory = string.Empty;
+            PlacementSource = string.Empty;
+            SqlPlacementDiagnosticJson = string.Empty;
+            ImportStatus = "Pending";
+            Quantity = 1;
+            OverflowHandlingMode = "current";
+            SelectedPlacementPlan = new List<SelectedPlacementPlanItem>();
+            SelectedPlacementPlanVersion = string.Empty;
+            SelectedPlacementPlanGeneratedAt = string.Empty;
             MacroVariables = new List<MacroVariableAssignment>();
         }
     }

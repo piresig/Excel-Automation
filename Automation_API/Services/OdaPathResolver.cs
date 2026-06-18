@@ -9,13 +9,7 @@ namespace Automation_API.Services
     {
         public string Resolve()
         {
-            string assemblyFolder = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);
-            string[] directCandidates =
-            {
-                Path.Combine(assemblyFolder ?? string.Empty, "ODA", "ODAFileConverter.exe"),
-                Path.Combine(Directory.GetCurrentDirectory(), "ODA", "ODAFileConverter.exe"),
-                @"C:\AUTOMATIONS\Excel Automation\Automation_API\ODA\ODAFileConverter.exe"
-            };
+            string[] directCandidates = GetDirectCandidates();
 
             foreach (string candidate in directCandidates)
             {
@@ -41,6 +35,18 @@ namespace Automation_API.Services
             {
                 return null;
             }
+        }
+
+        public string[] GetDirectCandidates()
+        {
+            string assemblyFolder = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);
+            return new[]
+            {
+                Path.Combine(assemblyFolder ?? string.Empty, "ODA", "ODAFileConverter.exe"),
+                Path.Combine(AppDomain.CurrentDomain.BaseDirectory ?? string.Empty, "ODA", "ODAFileConverter.exe"),
+                Path.Combine(Directory.GetCurrentDirectory(), "ODA", "ODAFileConverter.exe"),
+                @"C:\AUTOMATIONS\Excel Automation\Automation_API\ODA\ODAFileConverter.exe"
+            };
         }
     }
 }
