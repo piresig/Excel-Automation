@@ -10,17 +10,32 @@ namespace Automation_API.Services
     {
         public static SqlBusAlignmentResult Calculate(ProjectRstSqlBusAuditResult audit, MacroGeometryResult geometryResult, double offsetX, double offsetY)
         {
-            return Calculate(audit, geometryResult, offsetX, offsetY, 0, null);
+            return Calculate(audit, geometryResult, offsetX, offsetY, 0, null, 1);
         }
 
         public static SqlBusAlignmentResult Calculate(ProjectRstSqlBusAuditResult audit, MacroGeometryResult geometryResult, double offsetX, double offsetY, int macroId, string macroName)
+        {
+            return Calculate(audit, geometryResult, offsetX, offsetY, macroId, macroName, 1);
+        }
+
+        public static SqlBusAlignmentResult Calculate(ProjectRstSqlBusAuditResult audit, MacroGeometryResult geometryResult, double offsetX, double offsetY, int macroId, string macroName, int quantity)
+        {
+            return Calculate(audit, geometryResult, offsetX, offsetY, macroId, macroName, quantity, null, 0, null, null);
+        }
+
+        public static SqlBusAlignmentResult Calculate(ProjectRstSqlBusAuditResult audit, MacroGeometryResult geometryResult, double offsetX, double offsetY, int macroId, string macroName, int quantity, string quantityOverflowMode, int quantityOverflowTargetPageMark, string quantityOverflowTargetPageTag, string quantityOverflowTargetPageDescription)
         {
             SqlBusAlignmentResult result = new SqlBusAlignmentResult
             {
                 OffsetX = offsetX,
                 OffsetY = offsetY,
                 UserOffsetX = offsetX,
-                UserOffsetY = offsetY
+                UserOffsetY = offsetY,
+                Quantity = NormalizeQuantity(quantity),
+                RequestedQuantityOverflowMode = NormalizeQuantityOverflowMode(quantityOverflowMode),
+                QuantityOverflowTargetPageMark = quantityOverflowTargetPageMark,
+                QuantityOverflowTargetPageTag = Safe(quantityOverflowTargetPageTag),
+                QuantityOverflowTargetPageDescription = Safe(quantityOverflowTargetPageDescription)
             };
 
             if (audit == null || !audit.Success)
@@ -36,6 +51,7 @@ namespace Automation_API.Services
             result.PageFileId = audit.PageFileId;
             result.PageFileIdSource = Safe(audit.PageFileIdSource);
             result.PageMark = audit.PageMark;
+            result.PageTag = FormatQuantityPageTag(result.PageMark);
             result.R = ToPhaseLine("R", audit.Phases);
             result.S = ToPhaseLine("S", audit.Phases);
             result.T = ToPhaseLine("T", audit.Phases);
@@ -79,6 +95,7 @@ namespace Automation_API.Services
             }
 
             ApplyMacroGeometry(result, geometryResult);
+            ApplyKnownMacroGeometryFallback(result, macroId, macroName);
             MacroPlacementAnchor macroAnchor = MacroPlacementAnchorResolver.Resolve(geometryResult, macroId, macroName);
 
             result.PageAnchorX = phases.Average(p => (p.XMin + p.XMax) / 2.0);
@@ -141,6 +158,7 @@ namespace Automation_API.Services
             result.FinalPositionY = finalPositionY;
             result.PositionX = (int)Math.Round(finalPositionX, MidpointRounding.AwayFromZero);
             result.PositionY = (int)Math.Round(finalPositionY, MidpointRounding.AwayFromZero);
+            BuildQuantityPlan(result, macroAnchor);
             ValidateRstEndpointSpacing(result, macroAnchor);
 
             result.Success = true;
@@ -150,6 +168,340 @@ namespace Automation_API.Services
                 ? "Position calculated from SQL Server R/S/T bus lines using R as master connection point; S/T are spacing validation only."
                 : "Position calculated from SQL Server R/S/T bus lines using page anchor minus macro anchor plus default macro offset plus manual offset.";
             return result;
+        }
+
+        private static int NormalizeQuantity(int quantity)
+        {
+            return quantity <= 0 ? 1 : quantity;
+        }
+
+        private static void BuildQuantityPlan(SqlBusAlignmentResult result, MacroPlacementAnchor macroAnchor)
+        {
+            double preferredSpacingX = ResolveQuantitySpacingX(result, macroAnchor, out string source);
+            result.QuantityPreferredSpacingX = preferredSpacingX;
+            result.QuantityMinSpacingX = ResolveQuantityMinSpacingX(result, macroAnchor, preferredSpacingX);
+            result.QuantitySpacingSource = source;
+            result.QuantityOptimizationMode = "compact-center";
+            result.QuantityOverflowMode = "current-page-only";
+            result.QuantityPagesUsed = 1;
+            result.QuantityPlan = new List<SqlBusPlacementInstance>();
+            result.QuantityPlanAllInsideRBusRange = true;
+
+            int quantity = NormalizeQuantity(result.Quantity);
+            result.Quantity = quantity;
+
+            double busStart = result.XOverlapMin > 0 || result.XOverlapMax > 0 ? result.XOverlapMin : result.R.XMin;
+            double busEnd = result.XOverlapMax > 0 || result.XOverlapMin > 0 ? result.XOverlapMax : result.R.XMax;
+            if (busEnd <= busStart)
+            {
+                busStart = result.R.XMin;
+                busEnd = result.R.XMax;
+            }
+
+            double sideMargin = ResolveQuantitySideMargin(result);
+            double availableStart = Math.Max(result.R.XMin, busStart + sideMargin);
+            double availableEnd = Math.Min(result.R.XMax, busEnd - sideMargin);
+            if (availableEnd <= availableStart)
+            {
+                availableStart = Math.Max(result.R.XMin, busStart);
+                availableEnd = Math.Min(result.R.XMax, busEnd);
+            }
+
+            result.QuantityAvailableStartX = availableStart;
+            result.QuantityAvailableEndX = availableEnd;
+
+            double availableWidth = Math.Max(0, availableEnd - availableStart);
+            double spacingX = ResolveCompactCenterSpacing(quantity, preferredSpacingX, result.QuantityMinSpacingX, availableWidth);
+            double groupWidth = quantity <= 1 ? 0 : (quantity - 1) * spacingX;
+
+            if (quantity <= 1 || groupWidth <= availableWidth + 0.0001)
+            {
+                double firstX = quantity <= 1 ? result.FinalPositionX : ResolveCompactCenterStart(availableStart, availableEnd, groupWidth);
+                result.QuantitySpacingX = spacingX;
+                result.QuantityGroupStartX = firstX;
+                result.QuantityGroupEndX = firstX + groupWidth;
+                result.QuantityGroupWidth = groupWidth;
+                AddQuantityPageInstances(result, 1, result.PageMark, firstX, spacingX, quantity, 1, quantity, false, result.PageMark, result.PageTag, string.Empty, true);
+                return;
+            }
+
+            string overflowMode = NormalizeQuantityOverflowMode(result.RequestedQuantityOverflowMode);
+            result.QuantityOverflowMode = overflowMode;
+
+            if (string.Equals(overflowMode, "current-page-only", StringComparison.OrdinalIgnoreCase))
+            {
+                result.QuantitySpacingX = spacingX;
+                result.QuantityGroupStartX = ResolveCompactCenterStart(availableStart, availableEnd, groupWidth);
+                result.QuantityGroupEndX = result.QuantityGroupStartX + groupWidth;
+                result.QuantityGroupWidth = groupWidth;
+                result.QuantityPlanAllInsideRBusRange = false;
+                result.Warnings.Add("SQL bus quantity exceeds the current R bus horizontal range. Select split-to-next-page or split-to-selected-page to continue on another page.");
+                AddQuantityPageInstances(result, 1, result.PageMark, result.QuantityGroupStartX, spacingX, quantity, 1, quantity, false, result.PageMark, result.PageTag, string.Empty, true);
+                return;
+            }
+
+            int overflowTargetPageMark = ResolveOverflowTargetPageMark(result, overflowMode);
+            bool selectedTarget = string.Equals(overflowMode, "split-to-selected-page", StringComparison.OrdinalIgnoreCase);
+            if (selectedTarget && overflowTargetPageMark <= 0)
+            {
+                result.QuantityPlanAllInsideRBusRange = false;
+                result.Warnings.Add("SQL bus quantity overflow is configured for a selected page, but no valid target page was provided.");
+                return;
+            }
+
+            int capacityPerPage = CalculateQuantityCapacityPerPage(availableWidth, result.QuantityMinSpacingX);
+            if (capacityPerPage <= 0)
+            {
+                capacityPerPage = 1;
+            }
+
+            result.QuantityOptimizationMode = selectedTarget ? "compact-center-split-selected-page" : "compact-center-split-pages";
+            result.QuantityOverflowMode = selectedTarget ? "split-to-selected-page" : "split-to-next-page";
+            result.QuantityPlanAllInsideRBusRange = true;
+            result.Warnings.Add(selectedTarget
+                ? "SQL bus quantity exceeded the current R bus range; remaining instances were split to the selected target page."
+                : "SQL bus quantity exceeded the current R bus range; remaining instances were split to the next page(s).");
+
+            int remaining = quantity;
+            int globalIndex = 1;
+            int pageIndex = 1;
+            double firstPageStart = 0;
+            double lastPageEnd = 0;
+            while (remaining > 0)
+            {
+                int countOnPage = Math.Min(capacityPerPage, remaining);
+                double pageSpacing = ResolveCompactCenterSpacing(countOnPage, preferredSpacingX, result.QuantityMinSpacingX, availableWidth);
+                double pageGroupWidth = countOnPage <= 1 ? 0 : (countOnPage - 1) * pageSpacing;
+                double pageFirstX = ResolveCompactCenterStart(availableStart, availableEnd, pageGroupWidth);
+                int pageMark = ResolveQuantityPlanPageMark(result, overflowMode, overflowTargetPageMark, pageIndex);
+                string pageTag = ResolveQuantityPlanPageTag(result, pageMark, pageIndex);
+                string pageDescription = ResolveQuantityPlanPageDescription(result, pageMark, pageIndex);
+                bool existingPage = ResolveQuantityPlanExistingPage(result, overflowMode, pageIndex);
+                AddQuantityPageInstances(result, pageIndex, pageMark, pageFirstX, pageSpacing, countOnPage, globalIndex, quantity, pageIndex > 1, pageMark, pageTag, pageDescription, existingPage);
+
+                if (pageIndex == 1)
+                {
+                    firstPageStart = pageFirstX;
+                }
+                lastPageEnd = pageFirstX + pageGroupWidth;
+                result.QuantitySpacingX = pageSpacing;
+                remaining -= countOnPage;
+                globalIndex += countOnPage;
+                pageIndex++;
+            }
+
+            result.QuantityPagesUsed = pageIndex - 1;
+            result.QuantityGroupStartX = firstPageStart;
+            result.QuantityGroupEndX = lastPageEnd;
+            result.QuantityGroupWidth = groupWidth;
+        }
+
+        private static int CalculateQuantityCapacityPerPage(double availableWidth, double minSpacingX)
+        {
+            if (availableWidth <= 0 || minSpacingX <= 0)
+            {
+                return 1;
+            }
+
+            return Math.Max(1, (int)Math.Floor(availableWidth / minSpacingX) + 1);
+        }
+
+        private static double ResolveCompactCenterSpacing(int quantity, double preferredSpacingX, double minSpacingX, double availableWidth)
+        {
+            if (quantity <= 1)
+            {
+                return preferredSpacingX;
+            }
+
+            double maxBalancedSpacing = Math.Max(preferredSpacingX, preferredSpacingX * 2.5);
+            double balancedSpacing = availableWidth > 0 ? availableWidth / (quantity + 1.0) : preferredSpacingX;
+            return Math.Max(minSpacingX, Math.Min(maxBalancedSpacing, Math.Max(preferredSpacingX, balancedSpacing)));
+        }
+
+        private static double ResolveCompactCenterStart(double availableStart, double availableEnd, double groupWidth)
+        {
+            double centerX = (availableStart + availableEnd) / 2.0;
+            double firstX = centerX - (groupWidth / 2.0);
+            return Math.Max(availableStart, Math.Min(firstX, availableEnd - groupWidth));
+        }
+
+        private static void AddQuantityPageInstances(SqlBusAlignmentResult result, int pageIndex, int pageMark, double firstX, double spacingX, int countOnPage, int globalStartIndex, int totalQuantity, bool continuationPage, int effectivePageMark, string effectivePageTag, string effectivePageDescription, bool existingPage)
+        {
+            for (int i = 0; i < countOnPage; i++)
+            {
+                int index = globalStartIndex + i;
+                double x = countOnPage <= 1 ? firstX : firstX + (i * spacingX);
+                double y = result.FinalPositionY;
+                bool inside = x >= result.R.XMin && x <= result.R.XMax;
+                string warning = inside
+                    ? string.Empty
+                    : "PositionX is outside R bus horizontal range.";
+                if (!inside)
+                {
+                    result.QuantityPlanAllInsideRBusRange = false;
+                }
+
+                result.QuantityPlan.Add(new SqlBusPlacementInstance
+                {
+                    Index = index,
+                    PositionX = x,
+                    PositionY = y,
+                    RoundedPositionX = (int)Math.Round(x, MidpointRounding.AwayFromZero),
+                    RoundedPositionY = (int)Math.Round(y, MidpointRounding.AwayFromZero),
+                    InsideRBusRange = inside,
+                    PageIndex = pageIndex,
+                    PageMark = effectivePageMark,
+                    PageTag = string.IsNullOrWhiteSpace(effectivePageTag) ? FormatQuantityPageTag(effectivePageMark) : effectivePageTag,
+                    PageDescription = effectivePageDescription,
+                    ExistingPage = existingPage,
+                    Warning = warning
+                });
+            }
+
+            if (!result.QuantityPlanAllInsideRBusRange)
+            {
+                result.Warnings.Add("SQL bus placement quantity exceeds R bus horizontal range.");
+            }
+        }
+
+
+        private static string NormalizeQuantityOverflowMode(string mode)
+        {
+            string value = Safe(mode).ToLowerInvariant();
+            if (value == "split-to-next-page" || value == "split-to-selected-page" || value == "current-page-only")
+            {
+                return value;
+            }
+
+            return "current-page-only";
+        }
+
+        private static int ResolveOverflowTargetPageMark(SqlBusAlignmentResult result, string overflowMode)
+        {
+            if (string.Equals(overflowMode, "split-to-selected-page", StringComparison.OrdinalIgnoreCase))
+            {
+                return result.QuantityOverflowTargetPageMark;
+            }
+
+            if (result.QuantityOverflowTargetPageMark > result.PageMark)
+            {
+                return result.QuantityOverflowTargetPageMark;
+            }
+
+            return result.PageMark > 0 ? result.PageMark + 1 : 2;
+        }
+
+        private static int ResolveQuantityPlanPageMark(SqlBusAlignmentResult result, string overflowMode, int overflowTargetPageMark, int pageIndex)
+        {
+            if (pageIndex <= 1)
+            {
+                return result.PageMark;
+            }
+
+            int firstContinuation = overflowTargetPageMark > 0 ? overflowTargetPageMark : (result.PageMark > 0 ? result.PageMark + 1 : 2);
+            return firstContinuation + (pageIndex - 2);
+        }
+
+        private static string ResolveQuantityPlanPageTag(SqlBusAlignmentResult result, int pageMark, int pageIndex)
+        {
+            if (pageIndex > 1 && !string.IsNullOrWhiteSpace(result.QuantityOverflowTargetPageTag) && pageMark == result.QuantityOverflowTargetPageMark)
+            {
+                return result.QuantityOverflowTargetPageTag;
+            }
+
+            return FormatQuantityPageTag(pageMark);
+        }
+
+        private static string ResolveQuantityPlanPageDescription(SqlBusAlignmentResult result, int pageMark, int pageIndex)
+        {
+            if (pageIndex <= 1)
+            {
+                return string.Empty;
+            }
+
+            if (!string.IsNullOrWhiteSpace(result.QuantityOverflowTargetPageDescription) && pageMark == result.QuantityOverflowTargetPageMark)
+            {
+                return result.QuantityOverflowTargetPageDescription;
+            }
+
+            return "SQL bus continuation page " + pageMark.ToString(CultureInfo.InvariantCulture);
+        }
+
+        private static bool ResolveQuantityPlanExistingPage(SqlBusAlignmentResult result, string overflowMode, int pageIndex)
+        {
+            if (pageIndex <= 1)
+            {
+                return true;
+            }
+
+            if (result.QuantityOverflowTargetPageMark > 0 && pageIndex == 2)
+            {
+                return true;
+            }
+
+            return false;
+        }
+
+        private static string FormatQuantityPageTag(int pageMark)
+        {
+            return pageMark <= 0 ? string.Empty : pageMark.ToString("00", CultureInfo.InvariantCulture);
+        }
+
+        private static double ResolveQuantitySideMargin(SqlBusAlignmentResult result)
+        {
+            if (result == null)
+            {
+                return 10.0;
+            }
+
+            if (result.MacroWidth > 0)
+            {
+                return Math.Max(10.0, result.MacroWidth / 2.0);
+            }
+
+            return 10.0;
+        }
+
+        private static double ResolveQuantitySpacingX(SqlBusAlignmentResult result, MacroPlacementAnchor macroAnchor, out string source)
+        {
+            if (macroAnchor != null && macroAnchor.SqlBusQuantitySpacingX > 0)
+            {
+                source = string.IsNullOrWhiteSpace(macroAnchor.SqlBusQuantitySpacingSource)
+                    ? "macro-specific"
+                    : macroAnchor.SqlBusQuantitySpacingSource;
+                return macroAnchor.SqlBusQuantitySpacingX;
+            }
+
+            if (result.MacroWidth > 0)
+            {
+                source = "macro-width-plus-default-margin";
+                return result.MacroWidth + 10.0;
+            }
+
+            source = "default-sql-bus-alignment";
+            return 25.0;
+        }
+
+        private static double ResolveQuantityMinSpacingX(SqlBusAlignmentResult result, MacroPlacementAnchor macroAnchor, double preferredSpacingX)
+        {
+            double minSpacingX = preferredSpacingX > 0 ? preferredSpacingX : 25.0;
+
+            if (result != null && result.MacroWidth > 0)
+            {
+                minSpacingX = Math.Max(minSpacingX, result.MacroWidth + 10.0);
+            }
+
+            if (macroAnchor != null && macroAnchor.SqlBusQuantitySpacingX > 0)
+            {
+                minSpacingX = Math.Max(minSpacingX, macroAnchor.SqlBusQuantitySpacingX);
+            }
+
+            if (macroAnchor != null && (macroAnchor.MacroId == 54 || Safe(macroAnchor.MacroName).IndexOf("Partida Direta", StringComparison.OrdinalIgnoreCase) >= 0))
+            {
+                minSpacingX = Math.Max(minSpacingX, 55.0);
+            }
+
+            return minSpacingX;
         }
 
         private static double ResolveInsertionPointProjectRX(SqlBusAlignmentResult result, MacroPlacementAnchor macroAnchor)
@@ -259,6 +611,26 @@ namespace Automation_API.Services
                 result.MacroWidth = geometry.Width;
                 result.MacroHeight = geometry.Height;
                 result.MacroGeometrySource = Safe(geometry.Source);
+            }
+        }
+
+        private static void ApplyKnownMacroGeometryFallback(SqlBusAlignmentResult result, int macroId, string macroName)
+        {
+            if (result == null || result.MacroWidth > 0 || result.MacroHeight > 0)
+            {
+                return;
+            }
+
+            if (macroId == 54 || (!string.IsNullOrWhiteSpace(macroName) && macroName.IndexOf("Partida Direta", StringComparison.OrdinalIgnoreCase) >= 0))
+            {
+                result.MacroMinX = 230;
+                result.MacroMinY = 75;
+                result.MacroMaxX = 245;
+                result.MacroMaxY = 270;
+                result.MacroWidth = 15;
+                result.MacroHeight = 195;
+                result.MacroGeometrySource = "known-macro-fallback:MacroId=54:Partida Direta";
+                result.Warnings.Add("Macro geometry was recovered from the known Partida Direta fallback because runtime geometry was unavailable.");
             }
         }
 

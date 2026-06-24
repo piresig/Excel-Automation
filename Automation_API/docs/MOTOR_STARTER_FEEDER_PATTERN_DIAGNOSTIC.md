@@ -153,6 +153,19 @@ PositionY = 270
 
 This eliminates the need to calibrate `MacroR.RelativeX/Y` for positioning this macro. S/T still depend on the fixed internal geometry of the macro and can be shown as validation, but they do not move the macro.
 
+When `Quantity > 1`, SQL bus placement does not use the old `SelectedPlacementPlan`. The calculator creates a SQL bus quantity plan from the same first insertion point:
+
+```text
+Instance 1: PositionX = ProjectR.X + UserOffsetX
+Instance 2: PositionX = ProjectR.X + SpacingX + UserOffsetX
+Instance 3: PositionX = ProjectR.X + 2 * SpacingX + UserOffsetX
+PositionY = ProjectR.Y + UserOffsetY
+```
+
+For `MacroId=54`, `SpacingX = 25` from the macro-specific SQL bus quantity spacing configuration. That value represents the 15-unit macro width plus a 10-unit margin. Each instance is validated against the R bus range (`R.XMin <= PositionX <= R.XMax`). If any instance falls outside the R bus horizontal range, the diagnostic marks `QuantityPlanAllInsideRBusRange = false` and saving without explicit SQL fallback is blocked before Excel Automation export.
+
+The Excel Automation export consumes `QuantityPlan` and writes one row per instance, with each row writing its own `#mac_posx/#mac_posy`. The saved circuit keeps `Quantity`, `PlacementStrategy=sql-bus-alignment`, `PlacementSource=sql-server`, the SQL diagnostic JSON, and the first instance in `PositionX/PositionY`.
+
 Earlier diagnostic attempts observed imported macro conductors at:
 
 ```text
@@ -183,6 +196,10 @@ The diagnostic returns:
 - `UserOffsetX` / `UserOffsetY`
 - `FinalPositionX` / `FinalPositionY`
 - `PositionX` / `PositionY`
+- `Quantity`
+- `QuantitySpacingX` / `QuantitySpacingSource`
+- `QuantityPlan`
+- `QuantityPlanAllInsideRBusRange`
 - `DeltaR` / `DeltaS` / `DeltaT`
 - `AnchorRuleName`
 - `MacroAnchorSource`
@@ -267,3 +284,59 @@ The log is written to:
 ```text
 %LOCALAPPDATA%\SKA\Automation_API\sql-bus-anchor-calibration.log
 ```
+
+## SQL bus quantity optimization
+
+For `sql-bus-alignment` with `MacroId = 54 / Partida Direta`, the validated connection rule remains:
+
+```text
+RuleName = HorizontalBusRInsertionPointRule
+InsertionPointRole = R endpoint
+PositionY = ProjectR.Y
+```
+
+For `Quantity > 1`, the exported rows are now planned with a compact-center quantity planner instead of using a fixed left-to-right repetition from the first point only. The planner computes an available X range from the R/S/T overlap and the R bus range, applies a side margin, chooses a balanced spacing bounded by the macro preferred spacing, and centers the group inside the available range.
+
+Diagnostic fields include:
+
+- `QuantityOptimizationMode`
+- `QuantityAvailableStartX` / `QuantityAvailableEndX`
+- `QuantityGroupStartX` / `QuantityGroupEndX`
+- `QuantityGroupWidth`
+- `QuantityMinSpacingX`
+- `QuantityPreferredSpacingX`
+- `QuantitySpacingX`
+- `QuantityPlan`
+
+Excel Automation still receives one row per planned instance, each with its own `#mac_posx` / `#mac_posy`. The connection rule is not changed by the quantity planner.
+
+## SQL bus quantity overflow split
+
+For `Partida Direta / MacroId = 54`, the validated rule remains `HorizontalBusRInsertionPointRule`: the Excel Automation export position is the R insertion point and `PositionY` is the SQL R bus Y.
+
+When `Quantity > 1`, the SQL bus quantity plan first uses `compact-center` inside the usable R/S/T overlap. If the requested quantity does not fit on the current R bus range, the plan now switches to:
+
+```text
+QuantityOptimizationMode = compact-center-split-pages
+QuantityOverflowMode = split-to-next-page
+```
+
+The first group is exported to the selected/current page. Remaining groups are exported as continuation pages, with each page using a compact-center plan inside the same R bus window and preserving the R insertion-point connection rule.
+
+The exported Excel Automation rows contain one row per instance, including continuation page tags/descriptions for instances that overflow to the next page(s). This is specific to the SQL bus placement plan and does not re-enable the legacy `SelectedPlacementPlan` from generic SmartPlacement.
+
+## SQL bus quantity overflow target selection
+
+For `sql-bus-alignment` with `HorizontalBusRInsertionPointRule`, the user can now choose how quantity overflow is handled when not all `Partida Direta` instances fit in the current R bus range.
+
+Supported modes:
+
+- `current-page-only`: blocks the save/export when the quantity does not fit in the current R bus range.
+- `split-to-next-page`: fills the current page and sends the remainder to the next available project page of the same file type when available; otherwise it uses the next page mark as a continuation page.
+- `split-to-selected-page`: fills the current page and sends the remainder to the selected overflow target page.
+
+The R insertion point rule is unchanged: each instance still uses the macro insertion point as the R endpoint and keeps `PositionY = R.Y`. The selected/next page option affects only which `PageMark`, `PageTag`, `PageDescription`, and Excel Automation row target are used for overflow instances.
+
+## SQL quantity visual minimum spacing patch
+
+For `MacroId=54 / Partida Direta`, SQL bus quantity planning must use a visual module spacing, not only the macro insertion-anchor width. The R insertion point remains the connection anchor, but quantity capacity and split-page planning now enforce a minimum horizontal spacing of 55 drawing units for each starter module. This applies to the current page and to split continuation pages, including selected target pages.

@@ -12,8 +12,9 @@ namespace Automation_API.Services
 {
     public class DxfToSvgSymbolPreviewService
     {
-        private const string PreviewVersion = "v2";
+        private const string PreviewVersion = "v5";
         private const string LogFileName = "symbol-preview-render.log";
+        private const int MaxInsertDepth = 8;
         private readonly SymbolPreviewDiagnosticService diagnosticService;
 
         public DxfToSvgSymbolPreviewService()
@@ -29,6 +30,7 @@ namespace Automation_API.Services
             BoundingBoxInfo originalBoundingBox = new BoundingBoxInfo();
             BoundingBoxInfo renderedBoundingBox = new BoundingBoxInfo();
             SvgBuildMetrics svgMetrics = new SvgBuildMetrics();
+            DxfParseResult parseMetrics = new DxfParseResult();
 
             try
             {
@@ -54,6 +56,13 @@ namespace Automation_API.Services
                 {
                     cacheHit = true;
                     DxfParseResult cachedParse = ParseDxf(diagnostic.DxfOutputPath);
+                    if (cachedParse.UsefulGeometryEntityCount == 0)
+                    {
+                        cachedParse = ParseDxf(diagnostic.DxfOutputPath, false);
+                        cachedParse.FallbackToFullPreview = true;
+                        cachedParse.Warnings.Add("Clean preview fallback: useful geometry was empty");
+                    }
+                    parseMetrics = cachedParse;
                     result.Success = true;
                     result.SvgDataUrl = BuildDataUrl(File.ReadAllText(svgPath, Encoding.UTF8));
                     result.WebViewUrl = svgPath;
@@ -74,6 +83,13 @@ namespace Automation_API.Services
                 }
 
                 DxfParseResult parsed = ParseDxf(diagnostic.DxfOutputPath);
+                if (parsed.UsefulGeometryEntityCount == 0)
+                {
+                    parsed = ParseDxf(diagnostic.DxfOutputPath, false);
+                    parsed.FallbackToFullPreview = true;
+                    parsed.Warnings.Add("Clean preview fallback: useful geometry was empty");
+                }
+                parseMetrics = parsed;
                 result.EntityCount = parsed.EntityCount;
                 result.RenderedEntityCount = parsed.Rendered.Count;
                 result.SkippedEntityCount = parsed.SkippedCount;
@@ -118,7 +134,7 @@ namespace Automation_API.Services
             finally
             {
                 totalWatch.Stop();
-                WriteLog(result, cacheHit, totalWatch.ElapsedMilliseconds, originalBoundingBox, renderedBoundingBox, svgMetrics);
+                WriteLog(result, cacheHit, totalWatch.ElapsedMilliseconds, originalBoundingBox, renderedBoundingBox, svgMetrics, parseMetrics);
             }
 
             return result;
@@ -141,13 +157,57 @@ namespace Automation_API.Services
             result.Warnings.AddRange(diagnostic.Warnings);
         }
 
-        private static DxfParseResult ParseDxf(string dxfPath)
+        private static DxfParseResult ParseDxf(string dxfPath, bool cleanPreviewMode = true)
         {
-            DxfParseResult result = new DxfParseResult();
+            DxfParseResult result = new DxfParseResult { CleanPreviewMode = cleanPreviewMode };
             string[] lines = File.ReadAllLines(dxfPath);
-            bool inEntities = false;
-            List<DxfPair> entityPairs = null;
+            string section = string.Empty;
             string entityType = string.Empty;
+            List<DxfPair> entityPairs = null;
+            DxfBlockDefinition currentBlock = null;
+
+            Action finalizeEntity = () =>
+            {
+                if (string.IsNullOrWhiteSpace(entityType))
+                {
+                    return;
+                }
+
+                string normalized = (entityType ?? string.Empty).Trim().ToUpperInvariant();
+                if (string.Equals(section, "BLOCKS", StringComparison.OrdinalIgnoreCase))
+                {
+                    if (normalized == "BLOCK")
+                    {
+                        string blockName = ReadString(entityPairs, "2");
+                        if (!string.IsNullOrWhiteSpace(blockName))
+                        {
+                            currentBlock = new DxfBlockDefinition
+                            {
+                                Name = blockName,
+                                BaseX = ReadDouble(entityPairs, "10"),
+                                BaseY = ReadDouble(entityPairs, "20")
+                            };
+                            result.Blocks[blockName] = currentBlock;
+                        }
+                    }
+                    else if (normalized == "ENDBLK")
+                    {
+                        currentBlock = null;
+                    }
+                    else if (currentBlock != null)
+                    {
+                        currentBlock.Entities.Add(new DxfRawEntity
+                        {
+                            Type = normalized,
+                            Pairs = entityPairs == null ? new List<DxfPair>() : new List<DxfPair>(entityPairs)
+                        });
+                    }
+                }
+                else if (string.Equals(section, "ENTITIES", StringComparison.OrdinalIgnoreCase))
+                {
+                    AddEntity(result, normalized, entityPairs, DxfTransform.Identity(), true, 0, new HashSet<string>(StringComparer.OrdinalIgnoreCase));
+                }
+            };
 
             for (int i = 0; i < lines.Length - 1; i += 2)
             {
@@ -156,51 +216,50 @@ namespace Automation_API.Services
 
                 if (code == "0")
                 {
-                    if (!string.IsNullOrWhiteSpace(entityType))
-                    {
-                        AddEntity(result, entityType, entityPairs);
-                        entityType = string.Empty;
-                        entityPairs = null;
-                    }
+                    finalizeEntity();
+                    entityType = string.Empty;
+                    entityPairs = null;
 
                     if (string.Equals(value, "SECTION", StringComparison.OrdinalIgnoreCase))
                     {
-                        string sectionName = ReadSectionName(lines, i + 2);
-                        inEntities = string.Equals(sectionName, "ENTITIES", StringComparison.OrdinalIgnoreCase);
+                        section = ReadSectionName(lines, i + 2);
                         continue;
                     }
 
                     if (string.Equals(value, "ENDSEC", StringComparison.OrdinalIgnoreCase))
                     {
-                        inEntities = false;
+                        section = string.Empty;
+                        currentBlock = null;
                         continue;
                     }
 
-                    if (!inEntities || string.Equals(value, "SEQEND", StringComparison.OrdinalIgnoreCase))
+                    if (string.Equals(value, "SEQEND", StringComparison.OrdinalIgnoreCase))
                     {
                         continue;
                     }
 
-                    entityType = value;
-                    entityPairs = new List<DxfPair>();
+                    if (string.Equals(section, "BLOCKS", StringComparison.OrdinalIgnoreCase)
+                        || string.Equals(section, "ENTITIES", StringComparison.OrdinalIgnoreCase))
+                    {
+                        entityType = value;
+                        entityPairs = new List<DxfPair>();
+                    }
                     continue;
                 }
 
-                if (inEntities && entityPairs != null)
+                if (entityPairs != null)
                 {
                     entityPairs.Add(new DxfPair { Code = code, Value = value });
                 }
             }
 
-            if (!string.IsNullOrWhiteSpace(entityType))
-            {
-                AddEntity(result, entityType, entityPairs);
-            }
+            finalizeEntity();
+            result.BlockCount = result.Blocks.Count;
 
             return result;
         }
 
-        private static void AddEntity(DxfParseResult result, string type, List<DxfPair> pairs)
+        private static void AddEntity(DxfParseResult result, string type, List<DxfPair> pairs, DxfTransform transform, bool countEntity, int depth, HashSet<string> insertStack)
         {
             string normalized = (type ?? string.Empty).Trim().ToUpperInvariant();
             if (string.IsNullOrWhiteSpace(normalized))
@@ -208,56 +267,88 @@ namespace Automation_API.Services
                 return;
             }
 
-            result.EntityCount++;
+            if (countEntity)
+            {
+                result.EntityCount++;
+            }
+
             DxfEntity entity = null;
 
             if (normalized == "LINE")
             {
+                DxfPoint p1 = transform.Transform(ReadDouble(pairs, "10"), ReadDouble(pairs, "20"));
+                DxfPoint p2 = transform.Transform(ReadDouble(pairs, "11"), ReadDouble(pairs, "21"));
                 entity = new DxfEntity
                 {
                     Type = normalized,
-                    X1 = ReadDouble(pairs, "10"),
-                    Y1 = ReadDouble(pairs, "20"),
-                    X2 = ReadDouble(pairs, "11"),
-                    Y2 = ReadDouble(pairs, "21")
+                    X1 = p1.X,
+                    Y1 = p1.Y,
+                    X2 = p2.X,
+                    Y2 = p2.Y
                 };
             }
             else if (normalized == "CIRCLE")
             {
+                DxfPoint center = transform.Transform(ReadDouble(pairs, "10"), ReadDouble(pairs, "20"));
                 entity = new DxfEntity
                 {
                     Type = normalized,
-                    X1 = ReadDouble(pairs, "10"),
-                    Y1 = ReadDouble(pairs, "20"),
-                    Radius = Math.Abs(ReadDouble(pairs, "40"))
+                    X1 = center.X,
+                    Y1 = center.Y,
+                    Radius = Math.Abs(ReadDouble(pairs, "40")) * transform.AverageScale
                 };
             }
             else if (normalized == "ARC")
             {
+                DxfPoint center = transform.Transform(ReadDouble(pairs, "10"), ReadDouble(pairs, "20"));
                 entity = new DxfEntity
                 {
                     Type = normalized,
-                    X1 = ReadDouble(pairs, "10"),
-                    Y1 = ReadDouble(pairs, "20"),
-                    Radius = Math.Abs(ReadDouble(pairs, "40")),
-                    StartAngle = ReadDouble(pairs, "50"),
-                    EndAngle = ReadDouble(pairs, "51")
+                    X1 = center.X,
+                    Y1 = center.Y,
+                    Radius = Math.Abs(ReadDouble(pairs, "40")) * transform.AverageScale,
+                    StartAngle = transform.TransformAngle(ReadDouble(pairs, "50")),
+                    EndAngle = transform.TransformAngle(ReadDouble(pairs, "51"))
                 };
             }
             else if (normalized == "TEXT" || normalized == "ATTRIB" || normalized == "ATTDEF")
             {
+                if (result.CleanPreviewMode)
+                {
+                    if (normalized == "TEXT")
+                    {
+                        result.TextEntitySkippedCount++;
+                    }
+                    else
+                    {
+                        result.AttributeEntitySkippedCount++;
+                    }
+                    AddSkipped(result, normalized);
+                    return;
+                }
+
+                DxfPoint p = transform.Transform(ReadDouble(pairs, "10"), ReadDouble(pairs, "20"));
                 entity = new DxfEntity
                 {
                     Type = normalized,
-                    X1 = ReadDouble(pairs, "10"),
-                    Y1 = ReadDouble(pairs, "20"),
-                    Height = Math.Max(1, Math.Abs(ReadDouble(pairs, "40"))),
+                    X1 = p.X,
+                    Y1 = p.Y,
+                    Height = Math.Max(1, Math.Abs(ReadDouble(pairs, "40")) * transform.AverageScale),
                     Text = ReadString(pairs, "1")
                 };
             }
             else if (normalized == "LWPOLYLINE" || normalized == "POLYLINE")
             {
                 entity = ReadLightweightPolyline(pairs, normalized);
+                if (entity != null && entity.Points != null)
+                {
+                    entity.Points = entity.Points.Select(p => transform.Transform(p.X, p.Y)).ToList();
+                }
+            }
+            else if (normalized == "INSERT")
+            {
+                ExpandInsert(result, pairs, transform, depth, insertStack);
+                return;
             }
 
             if (entity == null || !entity.IsRenderable)
@@ -267,6 +358,113 @@ namespace Automation_API.Services
             }
 
             result.Rendered.Add(entity);
+            if (IsUsefulGeometryEntity(entity.Type))
+            {
+                result.UsefulGeometryEntityCount++;
+            }
+        }
+
+        private static void ExpandInsert(DxfParseResult result, List<DxfPair> pairs, DxfTransform parentTransform, int depth, HashSet<string> insertStack)
+        {
+            result.InsertCount++;
+            if (depth >= MaxInsertDepth)
+            {
+                result.MaxInsertDepthReached = true;
+                result.SkippedInsertCount++;
+                string depthBlock = ReadString(pairs, "2");
+                result.Warnings.Add("Max INSERT expansion depth reached: " + depthBlock);
+                return;
+            }
+
+            string blockName = ReadString(pairs, "2");
+            if (string.IsNullOrWhiteSpace(blockName))
+            {
+                result.SkippedInsertCount++;
+                result.Warnings.Add("INSERT skipped because block name is empty.");
+                return;
+            }
+
+            if (result.CleanPreviewMode && IsConnectorBlockName(blockName))
+            {
+                result.ConnectorInsertSkippedCount++;
+                result.SkippedInsertCount++;
+                AddSkipped(result, "CONNECTION_BLOCK:" + blockName);
+                result.Warnings.Add("Skipped connector INSERT for clean symbol preview: " + blockName);
+                return;
+            }
+
+            if (insertStack.Contains(blockName))
+            {
+                result.SkippedInsertCount++;
+                result.Warnings.Add("Max INSERT expansion depth reached: " + blockName + " (cycle detected)");
+                return;
+            }
+
+            DxfBlockDefinition block;
+            if (!result.Blocks.TryGetValue(blockName, out block) || block == null)
+            {
+                result.MissingBlockReferenceCount++;
+                result.SkippedInsertCount++;
+                result.Warnings.Add("INSERT references missing block: " + blockName);
+                return;
+            }
+
+            DxfTransform childTransform = CreateInsertTransform(parentTransform, pairs, block);
+            insertStack.Add(blockName);
+            int before = result.Rendered.Count;
+            foreach (DxfRawEntity raw in block.Entities)
+            {
+                AddEntity(result, raw.Type, raw.Pairs, childTransform, true, depth + 1, insertStack);
+            }
+            insertStack.Remove(blockName);
+
+            if (result.Rendered.Count > before)
+            {
+                result.ExpandedInsertCount++;
+                result.Warnings.Add("Expanded INSERT: " + blockName);
+            }
+            else
+            {
+                result.SkippedInsertCount++;
+            }
+        }
+
+        private static DxfTransform CreateInsertTransform(DxfTransform parentTransform, List<DxfPair> pairs, DxfBlockDefinition block)
+        {
+            double insertX = ReadDouble(pairs, "10");
+            double insertY = ReadDouble(pairs, "20");
+            double scaleX = ReadOptionalDouble(pairs, "41", 1.0);
+            double scaleY = ReadOptionalDouble(pairs, "42", scaleX == 0 ? 1.0 : scaleX);
+            double rotationRadians = ReadOptionalDouble(pairs, "50", 0.0) * Math.PI / 180.0;
+            scaleX = scaleX == 0 ? 1.0 : scaleX;
+            scaleY = scaleY == 0 ? 1.0 : scaleY;
+            double cos = Math.Cos(rotationRadians);
+            double sin = Math.Sin(rotationRadians);
+            DxfTransform local = new DxfTransform
+            {
+                A = cos * scaleX,
+                B = sin * scaleX,
+                C = -sin * scaleY,
+                D = cos * scaleY
+            };
+            local.E = insertX - local.A * block.BaseX - local.C * block.BaseY;
+            local.F = insertY - local.B * block.BaseX - local.D * block.BaseY;
+            return parentTransform.Compose(local);
+        }
+
+        private static bool IsConnectorBlockName(string blockName)
+        {
+            return !string.IsNullOrWhiteSpace(blockName)
+                && blockName.Trim().StartsWith("ARROW", StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static bool IsUsefulGeometryEntity(string type)
+        {
+            return string.Equals(type, "LINE", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(type, "CIRCLE", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(type, "ARC", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(type, "LWPOLYLINE", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(type, "POLYLINE", StringComparison.OrdinalIgnoreCase);
         }
 
         private static DxfEntity ReadLightweightPolyline(List<DxfPair> pairs, string type)
@@ -298,6 +496,7 @@ namespace Automation_API.Services
             double padding = Math.Max(8, Math.Max(box.Width, box.Height) * 0.08);
             double viewWidth = Math.Max(1, box.Width + padding * 2);
             double viewHeight = Math.Max(1, box.Height + padding * 2);
+            double strokeWidth = CalculateCleanPreviewStrokeWidth(viewWidth, viewHeight);
 
             StringBuilder svg = new StringBuilder();
             svg.Append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>");
@@ -306,7 +505,7 @@ namespace Automation_API.Services
                 .Append(Num(viewHeight)).Append("\" width=\"100%\" height=\"100%\" preserveAspectRatio=\"xMidYMid meet\">");
             svg.Append("<rect x=\"0\" y=\"0\" width=\"").Append(Num(viewWidth)).Append("\" height=\"").Append(Num(viewHeight))
                 .Append("\" fill=\"white\"/>");
-            svg.Append("<g stroke=\"#263238\" stroke-width=\"2\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\">");
+            svg.Append("<g stroke=\"#263238\" stroke-width=\"").Append(Num(strokeWidth)).Append("\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\">");
 
             foreach (DxfEntity entity in entities)
             {
@@ -321,9 +520,16 @@ namespace Automation_API.Services
                 {
                     NormalizedWidth = viewWidth,
                     NormalizedHeight = viewHeight,
-                    Padding = padding
+                    Padding = padding,
+                    CleanPreviewStrokeWidth = strokeWidth
                 }
             };
+        }
+
+        private static double CalculateCleanPreviewStrokeWidth(double viewWidth, double viewHeight)
+        {
+            double dimension = Math.Max(1, Math.Min(viewWidth, viewHeight));
+            return Math.Max(1.0, Math.Min(1.8, dimension * 0.025));
         }
 
         private static void AppendEntity(StringBuilder svg, DxfEntity entity, BoundingBoxInfo box, double padding)
@@ -493,7 +699,10 @@ namespace Automation_API.Services
             {
                 Padding = padding,
                 NormalizedWidth = Math.Max(1, box.Width + padding * 2),
-                NormalizedHeight = Math.Max(1, box.Height + padding * 2)
+                NormalizedHeight = Math.Max(1, box.Height + padding * 2),
+                CleanPreviewStrokeWidth = CalculateCleanPreviewStrokeWidth(
+                    Math.Max(1, box.Width + padding * 2),
+                    Math.Max(1, box.Height + padding * 2))
             };
         }
 
@@ -521,7 +730,8 @@ namespace Automation_API.Services
             long elapsedMs,
             BoundingBoxInfo originalBoundingBox,
             BoundingBoxInfo renderedBoundingBox,
-            SvgBuildMetrics metrics)
+            SvgBuildMetrics metrics,
+            DxfParseResult parse)
         {
             try
             {
@@ -533,24 +743,49 @@ namespace Automation_API.Services
                 string path = Path.Combine(folder, LogFileName);
                 string text =
                     "---- " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture) + " ----" + Environment.NewLine +
+                    "PreviewVersion=" + PreviewVersion + Environment.NewLine +
                     "symbolCode=" + result.SymbolCode + Environment.NewLine +
+                    "symbolName=" + result.SymbolCode + Environment.NewLine +
+                    "partName=" + string.Empty + Environment.NewLine +
                     "success=" + result.Success + Environment.NewLine +
+                    "sourceDxf=" + result.DxfPath + Environment.NewLine +
                     "dwgPath=" + result.DwgPath + Environment.NewLine +
                     "dxfPath=" + result.DxfPath + Environment.NewLine +
                     "svgPath=" + result.SvgPath + Environment.NewLine +
+                    "cachePath=" + result.SvgPath + Environment.NewLine +
                     "cacheHit=" + cacheHit + Environment.NewLine +
+                    "cacheStatus=" + (cacheHit ? "hit" : "miss/regenerated") + Environment.NewLine +
+                    "cleanPreviewMode=" + (parse != null && parse.CleanPreviewMode).ToString(CultureInfo.InvariantCulture) + Environment.NewLine +
+                    "connectorInsertSkippedCount=" + (parse == null ? 0 : parse.ConnectorInsertSkippedCount).ToString(CultureInfo.InvariantCulture) + Environment.NewLine +
+                    "textEntitySkippedCount=" + (parse == null ? 0 : parse.TextEntitySkippedCount).ToString(CultureInfo.InvariantCulture) + Environment.NewLine +
+                    "attributeEntitySkippedCount=" + (parse == null ? 0 : parse.AttributeEntitySkippedCount).ToString(CultureInfo.InvariantCulture) + Environment.NewLine +
+                    "usefulGeometryEntityCount=" + (parse == null ? 0 : parse.UsefulGeometryEntityCount).ToString(CultureInfo.InvariantCulture) + Environment.NewLine +
+                    "cleanRenderedBoundingBox=" + FormatBoundingBox(renderedBoundingBox) + Environment.NewLine +
+                    "cleanNormalizedWidth=" + Num(metrics == null ? 0 : metrics.NormalizedWidth) + Environment.NewLine +
+                    "cleanNormalizedHeight=" + Num(metrics == null ? 0 : metrics.NormalizedHeight) + Environment.NewLine +
+                    "cleanPreviewStrokeWidth=" + Num(metrics == null ? 0 : metrics.CleanPreviewStrokeWidth) + Environment.NewLine +
+                    "fallbackToFullPreview=" + (parse != null && parse.FallbackToFullPreview).ToString(CultureInfo.InvariantCulture) + Environment.NewLine +
+                    "blockCount=" + (parse == null ? 0 : parse.BlockCount).ToString(CultureInfo.InvariantCulture) + Environment.NewLine +
+                    "insertCount=" + (parse == null ? 0 : parse.InsertCount).ToString(CultureInfo.InvariantCulture) + Environment.NewLine +
+                    "expandedInsertCount=" + (parse == null ? 0 : parse.ExpandedInsertCount).ToString(CultureInfo.InvariantCulture) + Environment.NewLine +
+                    "skippedInsertCount=" + (parse == null ? 0 : parse.SkippedInsertCount).ToString(CultureInfo.InvariantCulture) + Environment.NewLine +
+                    "missingBlockReferenceCount=" + (parse == null ? 0 : parse.MissingBlockReferenceCount).ToString(CultureInfo.InvariantCulture) + Environment.NewLine +
+                    "maxInsertDepthReached=" + (parse != null && parse.MaxInsertDepthReached).ToString(CultureInfo.InvariantCulture) + Environment.NewLine +
                     "originalBoundingBox=" + FormatBoundingBox(originalBoundingBox) + Environment.NewLine +
+                    "boundsBeforeFit=" + FormatBoundingBox(originalBoundingBox) + Environment.NewLine +
                     "renderedBoundingBox=" + FormatBoundingBox(renderedBoundingBox) + Environment.NewLine +
+                    "boundsAfterExpansion=" + FormatBoundingBox(renderedBoundingBox) + Environment.NewLine +
                     "normalizedWidth=" + Num(metrics == null ? 0 : metrics.NormalizedWidth) + Environment.NewLine +
                     "normalizedHeight=" + Num(metrics == null ? 0 : metrics.NormalizedHeight) + Environment.NewLine +
                     "padding=" + Num(metrics == null ? 0 : metrics.Padding) + Environment.NewLine +
-                    "ignoredForBoundingBoxTypes=VIEWPORT, INSERT, skipped entities, text outliers" + Environment.NewLine +
+                    "ignoredForBoundingBoxTypes=TEXT, ATTRIB, ATTDEF, connector inserts, HATCH, VIEWPORT" + Environment.NewLine +
                     "boundingBox=" + FormatBoundingBox(result.BoundingBox) + Environment.NewLine +
                     "entityCount=" + result.EntityCount + Environment.NewLine +
                     "renderedEntityCount=" + result.RenderedEntityCount + Environment.NewLine +
                     "renderedEntityTypes=" + string.Join(", ", result.RenderedEntityTypes) + Environment.NewLine +
                     "skippedEntityCount=" + result.SkippedEntityCount + Environment.NewLine +
                     "skippedEntityTypes=" + string.Join(", ", result.SkippedEntityTypes) + Environment.NewLine +
+                    "unsupportedEntityTypes=" + string.Join(", ", result.SkippedEntityTypes) + Environment.NewLine +
                     "elapsedMs=" + elapsedMs + Environment.NewLine +
                     "warnings=" + string.Join(" | ", result.Warnings) + Environment.NewLine +
                     "errorMessage=" + result.ErrorMessage + Environment.NewLine;
@@ -604,6 +839,12 @@ namespace Automation_API.Services
         {
             DxfPair pair = (pairs ?? new List<DxfPair>()).FirstOrDefault(p => p.Code == code);
             return pair == null ? 0 : ParseDouble(pair.Value);
+        }
+
+        private static double ReadOptionalDouble(List<DxfPair> pairs, string code, double fallback)
+        {
+            DxfPair pair = (pairs ?? new List<DxfPair>()).FirstOrDefault(p => p.Code == code);
+            return pair == null ? fallback : ParseDouble(pair.Value);
         }
 
         private static string ReadString(List<DxfPair> pairs, string code)
@@ -660,15 +901,29 @@ namespace Automation_API.Services
 
         private class DxfParseResult
         {
+            public bool CleanPreviewMode { get; set; }
+            public bool FallbackToFullPreview { get; set; }
             public int EntityCount { get; set; }
+            public int BlockCount { get; set; }
+            public int InsertCount { get; set; }
+            public int ExpandedInsertCount { get; set; }
+            public int SkippedInsertCount { get; set; }
+            public int MissingBlockReferenceCount { get; set; }
+            public int ConnectorInsertSkippedCount { get; set; }
+            public int TextEntitySkippedCount { get; set; }
+            public int AttributeEntitySkippedCount { get; set; }
+            public int UsefulGeometryEntityCount { get; set; }
+            public bool MaxInsertDepthReached { get; set; }
             public int SkippedCount { get; set; }
             public Dictionary<string, int> SkippedTypes { get; set; }
+            public Dictionary<string, DxfBlockDefinition> Blocks { get; set; }
             public List<DxfEntity> Rendered { get; set; }
             public List<string> Warnings { get; set; }
 
             public DxfParseResult()
             {
                 SkippedTypes = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+                Blocks = new Dictionary<string, DxfBlockDefinition>(StringComparer.OrdinalIgnoreCase);
                 Rendered = new List<DxfEntity>();
                 Warnings = new List<string>();
             }
@@ -691,6 +946,7 @@ namespace Automation_API.Services
             public double NormalizedWidth { get; set; }
             public double NormalizedHeight { get; set; }
             public double Padding { get; set; }
+            public double CleanPreviewStrokeWidth { get; set; }
         }
 
         private class DxfPair
@@ -699,10 +955,100 @@ namespace Automation_API.Services
             public string Value { get; set; }
         }
 
+        private class DxfRawEntity
+        {
+            public string Type { get; set; }
+            public List<DxfPair> Pairs { get; set; }
+
+            public DxfRawEntity()
+            {
+                Pairs = new List<DxfPair>();
+            }
+        }
+
+        private class DxfBlockDefinition
+        {
+            public string Name { get; set; }
+            public double BaseX { get; set; }
+            public double BaseY { get; set; }
+            public List<DxfRawEntity> Entities { get; set; }
+
+            public DxfBlockDefinition()
+            {
+                Entities = new List<DxfRawEntity>();
+            }
+        }
+
         private class DxfPoint
         {
             public double X { get; set; }
             public double Y { get; set; }
+        }
+
+        private class DxfTransform
+        {
+            public double A { get; set; }
+            public double B { get; set; }
+            public double C { get; set; }
+            public double D { get; set; }
+            public double E { get; set; }
+            public double F { get; set; }
+
+            public double AverageScale
+            {
+                get
+                {
+                    double scaleX = Math.Sqrt(A * A + B * B);
+                    double scaleY = Math.Sqrt(C * C + D * D);
+                    double scale = (Math.Abs(scaleX) + Math.Abs(scaleY)) / 2.0;
+                    return scale <= 0 ? 1.0 : scale;
+                }
+            }
+
+            public static DxfTransform Identity()
+            {
+                return new DxfTransform
+                {
+                    A = 1,
+                    B = 0,
+                    C = 0,
+                    D = 1,
+                    E = 0,
+                    F = 0
+                };
+            }
+
+            public DxfPoint Transform(double x, double y)
+            {
+                return new DxfPoint
+                {
+                    X = A * x + C * y + E,
+                    Y = B * x + D * y + F
+                };
+            }
+
+            public double TransformAngle(double degrees)
+            {
+                double radians = degrees * Math.PI / 180.0;
+                double x = Math.Cos(radians);
+                double y = Math.Sin(radians);
+                double transformedX = A * x + C * y;
+                double transformedY = B * x + D * y;
+                return Math.Atan2(transformedY, transformedX) * 180.0 / Math.PI;
+            }
+
+            public DxfTransform Compose(DxfTransform child)
+            {
+                return new DxfTransform
+                {
+                    A = A * child.A + C * child.B,
+                    B = B * child.A + D * child.B,
+                    C = A * child.C + C * child.D,
+                    D = B * child.C + D * child.D,
+                    E = A * child.E + C * child.F + E,
+                    F = B * child.E + D * child.F + F
+                };
+            }
         }
 
         private class DxfEntity

@@ -18,6 +18,8 @@ namespace Automation_API.Domain
         public double ProjectRLayoutOffsetX { get; set; }
         public double DefaultOffsetX { get; set; }
         public double DefaultOffsetY { get; set; }
+        public double SqlBusQuantitySpacingX { get; set; }
+        public string SqlBusQuantitySpacingSource { get; set; }
         public string Source { get; set; }
         public string Diagnostic { get; set; }
 
@@ -25,6 +27,7 @@ namespace Automation_API.Domain
         {
             MacroName = string.Empty;
             AnchorName = string.Empty;
+            SqlBusQuantitySpacingSource = string.Empty;
             Source = string.Empty;
             Diagnostic = string.Empty;
         }

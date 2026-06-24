@@ -18,6 +18,8 @@
   editingMacroId: null,
   currentMacroVariables: [],
   currentComponentSlots: [],
+  manufacturerPartsAnalysisIncomplete: false,
+  manufacturerPartsAnalysisMessage: '',
   currentMacroAnalysis: null,
   pageLayoutPreview: null,
   busWireAlignment: null,
@@ -28,6 +30,8 @@
   placementMode: 'auto',
   sqlPlacementOffsetX: 0,
   sqlPlacementOffsetY: 0,
+  sqlQuantityOverflowMode: 'split-to-next-page',
+  sqlQuantityOverflowTargetPageMark: 0,
   overflowHandlingMode: 'current',
   selectedPageLayoutPreviewPlan: [],
   selectedPlacementPlanVersion: '',
@@ -265,6 +269,7 @@ async function loadProjectPages() {
 
   renderFileTypeOptions();
   renderPageOptions();
+  renderSqlOverflowTargetPageOptions();
 }
 
 function render(data) {
@@ -459,6 +464,23 @@ function escapeHtml(value) {
   }[char]));
 }
 
+function cleanTextFromMarkup(value) {
+  let text = String(value ?? '');
+  if (!text) return '';
+  const textarea = document.createElement('textarea');
+  textarea.innerHTML = text;
+  text = textarea.value;
+  text = text
+    .replace(/<\s*br\s*\/?>/gi, '\n')
+    .replace(/<\s*\/p\s*>/gi, '\n')
+    .replace(/<[^>]*>/g, '')
+    .replace(/\r\n/g, '\n')
+    .replace(/[ \t]+\n/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+  return text;
+}
+
 function collectProject() {
   return {
     name: document.getElementById('projectName').value || 'Default',
@@ -617,7 +639,9 @@ async function openMacroModal(mode = 'create', circuit = null) {
   const strategy = getValue(circuit, 'PlacementStrategy', getValue(circuit, 'placementStrategy', ''));
   const placementMode = mode === 'edit' && strategy === 'sql-bus-alignment' ? 'sql-bus-alignment' : (mode === 'edit' && strategy === 'manual' ? 'manual' : 'auto');
   state.placementMode = placementMode;
-  document.getElementById('placementModeSelect').value = placementMode;
+  document.getElementById('placementModeSelect').value = placementMode === 'manual' ? 'manual' : 'auto';
+  const motorStarterBusbarToggle = document.getElementById('motorStarterBusbarToggle');
+  if (motorStarterBusbarToggle) motorStarterBusbarToggle.checked = placementMode === 'sql-bus-alignment';
   document.getElementById('manualPositionToggle').checked = placementMode === 'manual';
   document.getElementById('modalPage').value = mode === 'edit' ? getValue(circuit, 'PageMark', '') : '';
   document.getElementById('modalPageDescription').value = mode === 'edit' ? getValue(circuit, 'PageDescription', '') : '';
@@ -633,6 +657,10 @@ async function openMacroModal(mode = 'create', circuit = null) {
   state.sqlPlacementOffsetY = mode === 'edit' ? asNumber(getValue(circuit, 'SqlPlacementOffsetY', getValue(circuit, 'sqlPlacementOffsetY', 0)), 0) : 0;
   document.getElementById('sqlPlacementOffsetX').value = state.sqlPlacementOffsetX;
   document.getElementById('sqlPlacementOffsetY').value = state.sqlPlacementOffsetY;
+  state.sqlQuantityOverflowMode = mode === 'edit' ? (getValue(circuit, 'SqlQuantityOverflowMode', getValue(circuit, 'sqlQuantityOverflowMode', 'split-to-next-page')) || 'split-to-next-page') : 'split-to-next-page';
+  state.sqlQuantityOverflowTargetPageMark = mode === 'edit' ? asNumber(getValue(circuit, 'SqlQuantityOverflowTargetPageMark', getValue(circuit, 'sqlQuantityOverflowTargetPageMark', 0)), 0) : 0;
+  const overflowSelect = document.getElementById('sqlQuantityOverflowMode');
+  if (overflowSelect) overflowSelect.value = state.sqlQuantityOverflowMode;
   state.overflowHandlingMode = getValue(circuit, 'OverflowHandlingMode', getValue(circuit, 'overflowHandlingMode', 'current')) || 'current';
   state.selectedPageLayoutPreviewPlan = getValue(circuit, 'SelectedPlacementPlan', getValue(circuit, 'selectedPlacementPlan', [])) || [];
   state.selectedPlacementPlanVersion = getValue(circuit, 'SelectedPlacementPlanVersion', getValue(circuit, 'selectedPlacementPlanVersion', '')) || '';
@@ -640,8 +668,11 @@ async function openMacroModal(mode = 'create', circuit = null) {
   renderPageLayoutPreview(null);
   renderBusWireAlignment(null);
   renderSqlPlacementDiagnostic(null);
+  renderMotorStarterPlanSummary();
   resetMacroVariables(mode === 'edit' ? getValue(circuit, 'MacroVariables', getValue(circuit, 'macroVariables', [])) : []);
   await loadProjectPages();
+  renderSqlOverflowTargetPageOptions();
+  updateSqlOverflowFields();
   if (mode === 'edit') {
     selectExistingProjectPage(getValue(circuit, 'PageMark', ''));
   }
@@ -684,6 +715,7 @@ function selectExistingProjectPage(pageMark) {
   select.appendChild(fallback);
   select.value = value;
   syncSelectedPageDescription();
+  renderSqlOverflowTargetPageOptions();
 }
 
 async function openEditMacroModal() {
@@ -738,12 +770,93 @@ function renderPageOptions() {
   syncSelectedPageDescription();
 }
 
+
+function renderSqlOverflowTargetPageOptions() {
+  const select = document.getElementById('sqlQuantityOverflowTargetPage');
+  if (!select) return;
+  const fileType = asNumber(document.getElementById('modalFileType')?.value, 0);
+  const currentPageMark = asNumber(document.getElementById('modalExistingPage')?.value || document.getElementById('modalPage')?.value, 0);
+  const pages = (state.projectPages || [])
+    .filter(page => asNumber(getValue(page, 'fileType', getValue(page, 'FileType', 0)), 0) === fileType)
+    .filter(page => asNumber(getValue(page, 'mark', getValue(page, 'Mark', 0)), 0) > 0)
+    .filter(page => asNumber(getValue(page, 'mark', getValue(page, 'Mark', 0)), 0) !== currentPageMark)
+    .sort((a, b) => asNumber(getValue(a, 'mark', getValue(a, 'Mark', 0)), 0) - asNumber(getValue(b, 'mark', getValue(b, 'Mark', 0)), 0));
+
+  if (!pages.length) {
+    select.innerHTML = '<option value="">No other project page found</option>';
+    return;
+  }
+
+  select.innerHTML = pages.map(page => {
+    const mark = getValue(page, 'mark', getValue(page, 'Mark', ''));
+    const tag = getValue(page, 'tag', getValue(page, 'Tag', ''));
+    const description = getValue(page, 'description', getValue(page, 'Description', ''));
+    const label = description ? `${description} (${mark})` : `Page ${mark}`;
+    return `<option value="${escapeHtml(mark)}" data-tag="${escapeHtml(tag)}" data-description="${escapeHtml(description)}">${escapeHtml(label)}</option>`;
+  }).join('');
+
+  const selected = asNumber(state.sqlQuantityOverflowTargetPageMark, 0);
+  if (selected > 0 && Array.from(select.options).some(option => asNumber(option.value, 0) === selected)) {
+    select.value = String(selected);
+  }
+}
+
+function updateSqlOverflowFields() {
+  const modeSelect = document.getElementById('sqlQuantityOverflowMode');
+  const targetField = document.querySelector('.sql-overflow-target-field');
+  if (!modeSelect || !targetField) return;
+  const mode = modeSelect.value || 'split-to-next-page';
+  state.sqlQuantityOverflowMode = mode;
+  targetField.hidden = true;
+  if (mode === 'split-to-selected-page') {
+    renderSqlOverflowTargetPageOptions();
+  }
+}
+
+function getSqlOverflowTargetPagePayload() {
+  const mode = document.getElementById('sqlQuantityOverflowMode')?.value || 'split-to-next-page';
+  const selectedPage = getSelectedProjectPage();
+  const currentMark = asNumber(getValue(selectedPage, 'mark', getValue(selectedPage, 'Mark', document.getElementById('modalExistingPage')?.value || document.getElementById('modalPage')?.value || 0)), 0);
+  let targetOption = null;
+  let targetMark = 0;
+
+  if (mode === 'split-to-selected-page') {
+    const targetSelect = document.getElementById('sqlQuantityOverflowTargetPage');
+    targetOption = targetSelect && targetSelect.selectedIndex >= 0 ? targetSelect.options[targetSelect.selectedIndex] : null;
+    targetMark = asNumber(targetSelect?.value, 0);
+  } else if (mode === 'split-to-next-page') {
+    const fileType = asNumber(document.getElementById('modalFileType')?.value, 0);
+    const nextPage = (state.projectPages || [])
+      .filter(page => asNumber(getValue(page, 'fileType', getValue(page, 'FileType', 0)), 0) === fileType)
+      .filter(page => asNumber(getValue(page, 'mark', getValue(page, 'Mark', 0)), 0) > currentMark)
+      .sort((a, b) => asNumber(getValue(a, 'mark', getValue(a, 'Mark', 0)), 0) - asNumber(getValue(b, 'mark', getValue(b, 'Mark', 0)), 0))[0];
+    if (nextPage) {
+      targetMark = asNumber(getValue(nextPage, 'mark', getValue(nextPage, 'Mark', 0)), 0);
+      return {
+        mode,
+        targetPageMark: targetMark,
+        targetPageTag: getValue(nextPage, 'tag', getValue(nextPage, 'Tag', '')),
+        targetPageDescription: getValue(nextPage, 'description', getValue(nextPage, 'Description', ''))
+      };
+    }
+    targetMark = currentMark > 0 ? currentMark + 1 : 0;
+  }
+
+  return {
+    mode,
+    targetPageMark: targetMark,
+    targetPageTag: targetOption ? (targetOption.dataset.tag || '') : '',
+    targetPageDescription: targetOption ? (targetOption.dataset.description || '') : ''
+  };
+}
+
 function updatePageModeFields() {
   const mode = getPageMode();
   const isNew = mode === 'new';
   document.getElementById('existingPageField').hidden = isNew;
   document.getElementById('newPageMarkField').hidden = true;
   document.getElementById('pageDescriptionField').hidden = !isNew;
+  updatePageModeSegmentedControl();
   if (!isNew) {
     syncSelectedPageDescription();
   }
@@ -759,6 +872,15 @@ function setPageMode(mode) {
   document.getElementById('insertNewPage').checked = !isExisting;
   updatePageModeFields();
   recalculateModalPlacement();
+}
+
+function updatePageModeSegmentedControl() {
+  const mode = getPageMode();
+  document.querySelectorAll('[data-page-mode]').forEach(button => {
+    const active = button.dataset.pageMode === mode;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-pressed', active ? 'true' : 'false');
+  });
 }
 
 function getInsertionMode() {
@@ -785,9 +907,12 @@ function syncSelectedPageDescription() {
   if (getPageMode() === 'existing') {
     document.getElementById('modalPageDescription').value = selected ? (selected.dataset.description || '') : '';
   }
+  renderSqlOverflowTargetPageOptions();
 }
 
 function getPlacementMode() {
+  const motorStarterBusbarToggle = document.getElementById('motorStarterBusbarToggle');
+  if (motorStarterBusbarToggle && motorStarterBusbarToggle.checked) return 'sql-bus-alignment';
   const select = document.getElementById('placementModeSelect');
   if (select && select.value) return select.value;
   return document.getElementById('manualPositionToggle').checked ? 'manual' : 'auto';
@@ -797,7 +922,9 @@ function setPlacementMode(mode) {
   const normalized = mode === 'sql-bus-alignment' || mode === 'manual' ? mode : 'auto';
   state.placementMode = normalized;
   const select = document.getElementById('placementModeSelect');
-  if (select) select.value = normalized;
+  if (select) select.value = normalized === 'manual' ? 'manual' : 'auto';
+  const motorStarterBusbarToggle = document.getElementById('motorStarterBusbarToggle');
+  if (motorStarterBusbarToggle) motorStarterBusbarToggle.checked = normalized === 'sql-bus-alignment';
   document.getElementById('manualPositionToggle').checked = normalized === 'manual';
   updatePlacementModeFields();
   recalculateModalPlacement();
@@ -812,23 +939,34 @@ function updatePlacementModeFields() {
   const manual = mode === 'manual';
   const sql = mode === 'sql-bus-alignment';
   state.placementMode = mode;
+  const select = document.getElementById('placementModeSelect');
+  if (select) select.value = manual ? 'manual' : 'auto';
+  const motorStarterBusbarToggle = document.getElementById('motorStarterBusbarToggle');
+  if (motorStarterBusbarToggle) motorStarterBusbarToggle.checked = sql;
+  const motorStarterToggleCard = motorStarterBusbarToggle ? motorStarterBusbarToggle.closest('.motor-starter-toggle') : null;
+  if (motorStarterToggleCard) motorStarterToggleCard.classList.toggle('active', sql);
   document.getElementById('manualPositionToggle').checked = manual;
   document.querySelectorAll('.manual-position-field').forEach(field => {
     field.hidden = !manual;
   });
   document.querySelectorAll('.sql-placement-field').forEach(field => {
-    field.hidden = !sql;
+    field.hidden = !sql || field.classList.contains('sql-overflow-internal');
   });
+  updateSqlOverflowFields();
   if (!sql) {
     renderSqlPlacementDiagnostic(null);
   }
+  renderMotorStarterPlanSummary();
 }
 
 function setMacroPlacementInfo(message, kind = '') {
   const info = document.getElementById('macroPlacementInfo');
   if (!info) return;
-  info.textContent = message;
-  info.className = `muted ${kind}`.trim();
+  const status = kind === 'warn' ? 'Warning' : (kind === 'error' ? 'Error' : '');
+  info.innerHTML = status
+    ? buildSmartPlacementSummaryHtml(status, kind, message)
+    : escapeHtml(message);
+  info.className = `muted smart-placement-summary ${kind}`.trim();
   const debug = document.getElementById('macroPlacementDebugInfo');
   if (debug) debug.innerHTML = '';
 }
@@ -839,18 +977,47 @@ function renderPlacementInfo(summaryLines, detailLines = [], kind = '') {
   const debug = document.getElementById('macroPlacementDebugInfo');
   const summary = (summaryLines || []).filter(Boolean);
   const details = (detailLines || []).filter(Boolean);
-  info.className = `muted ${kind}`.trim();
-  info.innerHTML = `
-    <div class="placement-summary">
-      ${summary.map(line => `<span>${escapeHtml(line)}</span>`).join('')}
-    </div>`;
+  const status = summary.length ? normalizeSmartPlacementStatus(summary[0], kind) : normalizeSmartPlacementStatus('', kind);
+  const userMessage = summary.length > 1 ? summary.slice(1).join(' ') : defaultSmartPlacementMessage(status);
+  info.className = `muted smart-placement-summary ${kind}`.trim();
+  info.innerHTML = buildSmartPlacementSummaryHtml(status, kind, userMessage);
   if (debug) {
     debug.innerHTML = details.length ? `
       <details class="placement-details">
-        <summary>Debug details</summary>
+        <summary>Show technical details</summary>
         <pre>${escapeHtml(details.join('\n'))}</pre>
       </details>` : '';
   }
+}
+
+function normalizeSmartPlacementStatus(text, kind) {
+  if (kind === 'error') return 'Error';
+  if (kind === 'warn' || /warning|unavailable|fallback|legacy/i.test(text || '')) return 'Warning';
+  if (/blocked|failed|error/i.test(text || '')) return 'Error';
+  return 'OK';
+}
+
+function defaultSmartPlacementMessage(status) {
+  if (status === 'OK') return 'Geometry analyzed. Automatic placement is ready.';
+  if (status === 'Warning') return 'Geometry could not be fully analyzed. The fallback placement method will be used.';
+  return 'Placement could not be prepared. Review the technical details.';
+}
+
+function buildSmartPlacementSummaryHtml(status, kind, message) {
+  return `
+    <div class="placement-summary">
+      <em class="${statusPillClass(status)}">${escapeHtml(status)}</em>
+      <span class="placement-message">${escapeHtml(message || defaultSmartPlacementMessage(status))}</span>
+    </div>`;
+}
+
+function statusPillClass(status) {
+  const normalized = String(status || '').toLowerCase();
+  if (normalized === 'ok') return 'status-pill status-ok';
+  if (normalized === 'blocked') return 'status-pill status-blocked';
+  if (normalized === 'error') return 'status-pill status-error';
+  if (normalized === 'warning') return 'status-pill status-warning';
+  return 'status-pill';
 }
 
 function recalculateModalPlacement() {
@@ -861,7 +1028,62 @@ function recalculateModalPlacement() {
   }
 }
 
-async function analyzeSelectedMacro(macroId, macroName) {
+function isCurrentMacroAnalysisValid(analysis = state.currentMacroAnalysis) {
+  const currentMacroId = asNumber(document.getElementById('modalMacroId')?.value, 0);
+  if (!analysis || getValue(analysis, 'success', false) !== true) {
+    console.debug('[EXA Preview Debug] isCurrentMacroAnalysisValid', {
+      modalMacroId: currentMacroId,
+      analysisMacroId: state.currentMacroAnalysis?.macroId,
+      analysisSuccess: state.currentMacroAnalysis?.success,
+      analysis: state.currentMacroAnalysis,
+      valid: false
+    });
+    return false;
+  }
+  const analysisMacroId = asNumber(getValue(analysis, 'macroId', getValue(analysis, 'MacroId', currentMacroId)), currentMacroId);
+  const valid = currentMacroId > 0 && analysisMacroId === currentMacroId;
+  console.debug('[EXA Preview Debug] isCurrentMacroAnalysisValid', {
+    modalMacroId: currentMacroId,
+    analysisMacroId: state.currentMacroAnalysis?.macroId,
+    analysisSuccess: state.currentMacroAnalysis?.success,
+    analysis: state.currentMacroAnalysis,
+    valid
+  });
+  return valid;
+}
+
+async function ensureCurrentMacroAnalysis() {
+  const modalMacroId = document.getElementById('modalMacroId')?.value;
+  const modalMacroName = document.getElementById('modalMacroName')?.value || '';
+  console.debug('[EXA Preview Debug] ensureCurrentMacroAnalysis start', {
+    modalMacroId,
+    modalMacroName,
+    hasValidAnalysis: isCurrentMacroAnalysisValid()
+  });
+  if (isCurrentMacroAnalysisValid()) {
+    return state.currentMacroAnalysis;
+  }
+
+  const macroId = asNumber(modalMacroId, 0);
+  const macroName = modalMacroName;
+  if (macroId <= 0 || !macroName) {
+    return null;
+  }
+
+  const result = await analyzeSelectedMacro(macroId, macroName, { generatePreview: false });
+  console.debug('[EXA Preview Debug] ensureCurrentMacroAnalysis after analyzeSelectedMacro', {
+    result,
+    currentMacroAnalysis: state.currentMacroAnalysis
+  });
+  return result;
+}
+
+async function analyzeSelectedMacro(macroId, macroName, options = {}) {
+  console.debug('[EXA Preview Debug] analyzeSelectedMacro request', {
+    macroId,
+    macroName,
+    options
+  });
   if (!macroId || macroId <= 0) {
     setMacroPlacementInfo('Select a macro to analyze geometry and calculate automatic placement.');
     return null;
@@ -874,20 +1096,30 @@ async function analyzeSelectedMacro(macroId, macroName) {
       macroName,
       quantity: Math.max(1, Math.floor(asNumber(document.getElementById('modalQuantity').value, 1)))
     });
+    console.debug('[EXA Preview Debug] analyzeSelectedMacro response', result);
     state.currentMacroAnalysis = result;
-    renderMacroAnalysis(result);
-    generatePageLayoutPreviewFromCurrentAnalysis(false).catch(err => {
-      renderPageLayoutPreview({
-        success: false,
-        message: err.message || 'Page layout preview failed.',
-        warnings: [err.message || 'Page layout preview failed.']
-      });
+    console.debug('[EXA Preview Debug] analyzeSelectedMacro saved state', {
+      currentMacroAnalysis: state.currentMacroAnalysis,
+      selectedPlacementPlan: state.selectedPlacementPlan
     });
+    renderMacroAnalysis(result);
+    if (options.generatePreview !== false) {
+      generatePageLayoutPreviewFromCurrentAnalysis(false).catch(err => {
+        renderPageLayoutPreview({
+          success: false,
+          message: err.message || 'Page layout preview failed.',
+          warnings: [err.message || 'Page layout preview failed.']
+        });
+      });
+    }
     return result;
   } catch (err) {
     state.currentMacroAnalysis = null;
     renderPageLayoutPreview(null);
-    setMacroPlacementInfo(`Smart placement unavailable. Legacy grid will be used. ${err.message}`, 'warn');
+    renderPlacementInfo(
+      ['Status: Warning', 'Geometry could not be fully analyzed. The fallback placement method will be used.'],
+      [`Smart placement unavailable. Legacy grid will be used. ${err.message}`],
+      'warn');
     return null;
   }
 }
@@ -898,7 +1130,10 @@ function renderMacroAnalysis(result) {
   const warnings = getValue(result, 'warnings', []);
   if (!success) {
     const warningText = Array.isArray(warnings) && warnings.length ? ` ${warnings.join(' ')}` : '';
-    setMacroPlacementInfo(`Smart placement unavailable. Legacy grid will be used. ${message}${warningText}`, 'warn');
+    renderPlacementInfo(
+      ['Status: Warning', 'Geometry could not be fully analyzed. The fallback placement method will be used.'],
+      [`Smart placement unavailable. Legacy grid will be used. ${message}${warningText}`],
+      'warn');
     return;
   }
 
@@ -924,11 +1159,11 @@ function renderMacroAnalysis(result) {
   const heightRatio = getValue(pageLayout, 'heightRatio', 0);
 
   const compactLines = [
-    'Status: Smart placement ready.',
-    `Destination page: ${pageMark}`,
-    `Predicted position: X=${formatNumber(positionX)}, Y=${formatNumber(positionY)}`
+    'Status: OK',
+    `Automatic placement is ready for page ${pageMark}.`
   ];
   const detailLines = [
+    `Predicted position: X=${formatNumber(positionX)}, Y=${formatNumber(positionY)}`,
     `Size: ${formatNumber(width)} x ${formatNumber(height)} | Source: ${source}${fromCache ? ' | cache' : ''}`,
     `Insertion base: ${getValue(insertionBase, 'isKnown', getValue(insertionBase, 'IsKnown', false)) ? `${formatNumber(getValue(insertionBase, 'x', getValue(insertionBase, 'X', 0)))}, ${formatNumber(getValue(insertionBase, 'y', getValue(insertionBase, 'Y', 0)))}` : 'unknown'}`,
     `Offset center: ${getValue(offset, 'isKnown', getValue(offset, 'IsKnown', false)) ? `${formatNumber(getValue(offset, 'centerX', getValue(offset, 'CenterX', 0)))}, ${formatNumber(getValue(offset, 'centerY', getValue(offset, 'CenterY', 0)))}` : 'approximate'}`,
@@ -959,12 +1194,24 @@ function renderMacroAnalysis(result) {
     compactLines.push(`Warning: ${placementWarnings[0]}`);
     detailLines.push(`Placement warnings: ${placementWarnings.join(' | ')}`);
   }
-  renderPlacementInfo(compactLines, detailLines, 'ok');
+  const hasWarnings = compactLines.some(line => /^Warning:/i.test(line));
+  if (hasWarnings) {
+    compactLines[0] = 'Status: Warning';
+  }
+  renderPlacementInfo(compactLines, detailLines, hasWarnings ? 'warn' : 'ok');
 }
 
 async function generatePageLayoutPreviewFromCurrentAnalysis(showToastOnSuccess = true) {
-  const analysis = state.currentMacroAnalysis;
-  if (!analysis || getValue(analysis, 'success', false) !== true) {
+  console.debug('[EXA Preview Debug] generatePageLayoutPreviewFromCurrentAnalysis start', {
+    beforeEnsure: state.currentMacroAnalysis,
+    modalMacroId: document.getElementById('modalMacroId')?.value
+  });
+  const ensuredAnalysis = await ensureCurrentMacroAnalysis();
+  console.debug('[EXA Preview Debug] generatePageLayoutPreviewFromCurrentAnalysis after ensure', {
+    ensuredAnalysis,
+    currentMacroAnalysis: state.currentMacroAnalysis
+  });
+  if (!isCurrentMacroAnalysisValid(ensuredAnalysis)) {
     renderPageLayoutPreview({
       success: false,
       message: 'Preview not available',
@@ -978,10 +1225,12 @@ async function generatePageLayoutPreviewFromCurrentAnalysis(showToastOnSuccess =
     message: 'Generating page layout preview...',
     warnings: []
   });
-  const payload = buildPageLayoutPreviewPayload(analysis);
-  const result = await send('generatePageLayoutPreview', payload);
+  const request = buildPageLayoutPreviewPayload(ensuredAnalysis);
+  console.debug('[EXA Preview Debug] page layout preview request', request);
+  const result = await send('generatePageLayoutPreview', request);
+  console.debug('[EXA Preview Debug] page layout preview result', result);
   state.pageLayoutPreview = result;
-  persistSelectedPageLayoutPreviewPlan(result, payload);
+  persistSelectedPageLayoutPreviewPlan(result, request);
   renderPageLayoutPreview(result);
   if (showToastOnSuccess) {
     showToast(getValue(result, 'message', getValue(result, 'Message', 'Page layout preview generated.')));
@@ -1120,6 +1369,34 @@ function buildPageLayoutPreviewItems(analysis, context) {
     const sqlX = asNumber(getValue(sql, 'positionX', getValue(sql, 'PositionX', 0)), 0);
     const sqlY = asNumber(getValue(sql, 'positionY', getValue(sql, 'PositionY', 0)), 0);
     if (getValue(sql, 'success', getValue(sql, 'Success', false)) === true) {
+      const quantityPlan = getValue(sql, 'quantityPlan', getValue(sql, 'QuantityPlan', [])) || [];
+      if (Array.isArray(quantityPlan) && quantityPlan.length) {
+        return quantityPlan.map((item, index) => {
+          const itemX = asNumber(getValue(item, 'roundedPositionX', getValue(item, 'RoundedPositionX', getValue(item, 'positionX', getValue(item, 'PositionX', sqlX)))), sqlX);
+          const itemY = asNumber(getValue(item, 'roundedPositionY', getValue(item, 'RoundedPositionY', getValue(item, 'positionY', getValue(item, 'PositionY', sqlY)))), sqlY);
+          return {
+            macroId: context.macroId,
+            macroName: context.macroName,
+            displayName: context.macroDisplayName,
+            quantityIndex: asNumber(getValue(item, 'index', getValue(item, 'Index', index + 1)), index + 1),
+            pageNumber: asNumber(getValue(item, 'pageMark', getValue(item, 'PageMark', context.targetPageId)), context.targetPageId),
+            pageId: asNumber(getValue(item, 'pageMark', getValue(item, 'PageMark', context.targetPageId)), context.targetPageId),
+            x: itemX,
+            y: itemY,
+            width: context.macroWidth,
+            height: context.macroHeight,
+            bboxMinX: itemX + context.offsetMinX,
+            bboxMinY: itemY + context.offsetMinY,
+            bboxMaxX: itemX + context.offsetMaxX,
+            bboxMaxY: itemY + context.offsetMaxY,
+            label: `${context.macroDisplayName || context.macroName} #${index + 1}`,
+            source: 'SQL Server R/S/T busbars quantity plan',
+            placementMode: 'sql-bus-alignment',
+            drawingMode: 'real-svg'
+          };
+        });
+      }
+
       return [{
         macroId: context.macroId,
         macroName: context.macroName,
@@ -1487,12 +1764,26 @@ function makePreviewItemFromMin(context, quantityIndex, pageNumber, minX, minY, 
 }
 
 function renderPageLayoutPreview(result) {
+  console.debug('[EXA Preview Debug] renderPageLayoutPreview input', {
+    result,
+    hasSvg: !!result?.svg,
+    hasCanvas: !!document.getElementById('pageLayoutPreviewCanvas'),
+    panelExists: !!document.getElementById('pageLayoutPreviewPanel')
+  });
+  const panel = document.getElementById('pageLayoutPreviewPanel');
   const canvas = document.getElementById('pageLayoutPreviewCanvas');
   const badges = document.getElementById('pageLayoutPreviewBadges');
   const tabs = document.getElementById('pageLayoutPreviewTabs');
   const overflowPanel = document.getElementById('pageLayoutOverflowPanel');
   if (!canvas || !badges) return;
+  const setPreviewState = hasContent => {
+    if (!panel) return;
+    panel.classList.toggle('preview-empty', !hasContent);
+    panel.classList.toggle('preview-has-content', hasContent);
+  };
   if (!result) {
+    setPreviewState(false);
+    canvas.classList.remove('has-preview');
     canvas.innerHTML = '<span>Preview not available</span>';
     badges.innerHTML = '';
     if (tabs) tabs.innerHTML = '';
@@ -1516,8 +1807,12 @@ function renderPageLayoutPreview(result) {
     : getValue(result, 'svgPath', getValue(result, 'SvgPath', ''));
   const success = getValue(result, 'success', getValue(result, 'Success', false)) === true;
   if (success && (svgDataUrl || svgPath)) {
+    setPreviewState(true);
+    canvas.classList.add('has-preview');
     canvas.innerHTML = `<img src="${escapeHtml(svgDataUrl || toLocalAssetUrl(svgPath))}" alt="Page layout preview" />`;
   } else {
+    setPreviewState(false);
+    canvas.classList.remove('has-preview');
     canvas.innerHTML = `<span>${escapeHtml(getValue(result, 'message', getValue(result, 'Message', 'Preview not available')) || 'Preview not available')}</span>`;
   }
 
@@ -1680,7 +1975,8 @@ async function auditProjectRstSqlBus() {
 
 async function diagnoseSqlBusPlacement() {
   const payload = buildSqlBusPlacementPayload();
-  renderSqlPlacementDiagnostic({ message: 'Running SQL bus placement diagnostic...', warnings: [] });
+  state.sqlPlacementDiagnostic = { message: 'Running SQL bus placement diagnostic...', warnings: [] };
+  renderSqlPlacementDiagnostic(state.sqlPlacementDiagnostic);
   const result = await send('diagnoseSqlBusPlacement', payload);
   state.sqlPlacementDiagnostic = result;
   renderSqlPlacementDiagnostic(result);
@@ -1769,8 +2065,13 @@ function buildSqlBusPlacementPayload() {
     pageDescription: document.getElementById('modalPageDescription')?.value || pagePayload.targetPageDescription || '',
     pageDwgPath,
     positionMode: 'sql-bus-alignment',
+    quantity: Math.max(1, Math.floor(asNumber(document.getElementById('modalQuantity')?.value, 1))),
     sqlPlacementOffsetX: asNumber(document.getElementById('sqlPlacementOffsetX')?.value, 0),
-    sqlPlacementOffsetY: asNumber(document.getElementById('sqlPlacementOffsetY')?.value, 0)
+    sqlPlacementOffsetY: asNumber(document.getElementById('sqlPlacementOffsetY')?.value, 0),
+    sqlQuantityOverflowMode: getSqlOverflowTargetPagePayload().mode,
+    sqlQuantityOverflowTargetPageMark: getSqlOverflowTargetPagePayload().targetPageMark,
+    sqlQuantityOverflowTargetPageTag: getSqlOverflowTargetPagePayload().targetPageTag,
+    sqlQuantityOverflowTargetPageDescription: getSqlOverflowTargetPagePayload().targetPageDescription
   };
 }
 
@@ -1849,11 +2150,230 @@ function renderSqlPlacementDiagnostic(result) {
   if (!result || getPlacementMode() !== 'sql-bus-alignment') {
     panel.hidden = true;
     details.textContent = '';
+    renderMotorStarterPlanSummary();
     return;
   }
 
   panel.hidden = false;
   details.textContent = formatSqlPlacementDiagnostic(result);
+  renderMotorStarterPlanSummary();
+}
+
+function renderMotorStarterPlanSummary() {
+  const panel = document.getElementById('motorStarterPlanPanel');
+  const summary = document.getElementById('motorStarterPlanSummary');
+  if (!panel || !summary) return;
+
+  const sqlMode = getPlacementMode() === 'sql-bus-alignment';
+  panel.hidden = !sqlMode;
+  if (!sqlMode) {
+    summary.textContent = '';
+    return;
+  }
+
+  const diagnostic = state.sqlPlacementDiagnostic;
+  if (!diagnostic || getValue(diagnostic, 'message', getValue(diagnostic, 'Message', '')).indexOf('Running SQL') === 0) {
+    summary.textContent = 'Select a macro and refresh the plan.';
+    panel.className = 'motor-starter-plan';
+    return;
+  }
+
+  const success = getValue(diagnostic, 'success', getValue(diagnostic, 'Success', false)) === true;
+  const warnings = getValue(diagnostic, 'warnings', getValue(diagnostic, 'Warnings', [])) || [];
+  const allInside = getValue(diagnostic, 'quantityPlanAllInsideRBusRange', getValue(diagnostic, 'QuantityPlanAllInsideRBusRange', true)) === true;
+  const quantityPlan = getValue(diagnostic, 'quantityPlan', getValue(diagnostic, 'QuantityPlan', [])) || [];
+  const pageMark = getValue(diagnostic, 'pageMark', getValue(diagnostic, 'PageMark', ''));
+  const currentCount = Array.isArray(quantityPlan) && quantityPlan.length
+    ? quantityPlan.filter(item => {
+      const itemPage = getValue(item, 'pageMark', getValue(item, 'PageMark', pageMark));
+      const pageIndex = asNumber(getValue(item, 'pageIndex', getValue(item, 'PageIndex', 1)), 1);
+      const existingPage = getValue(item, 'existingPage', getValue(item, 'ExistingPage', true));
+      return String(itemPage || pageMark) === String(pageMark) && pageIndex <= 1 && existingPage !== false;
+    }).length
+    : 0;
+  const totalCount = Array.isArray(quantityPlan) && quantityPlan.length
+    ? quantityPlan.length
+    : Math.max(1, Math.floor(asNumber(document.getElementById('modalQuantity')?.value, 1)));
+  const displayCurrentCount = Array.isArray(quantityPlan) && quantityPlan.length ? currentCount : totalCount;
+  const overflowCount = Array.isArray(quantityPlan) && quantityPlan.length ? Math.max(0, totalCount - currentCount) : 0;
+  const spacing = asNumber(getValue(diagnostic, 'quantitySpacingX', getValue(diagnostic, 'QuantitySpacingX', getValue(diagnostic, 'quantityMinSpacingX', getValue(diagnostic, 'QuantityMinSpacingX', 0)))), 0);
+  const status = !success || !allInside ? 'Blocked' : (warnings.length ? 'Warning' : 'OK');
+  panel.className = `motor-starter-plan ${status.toLowerCase()}`;
+  summary.innerHTML = [
+    ['Status', `<em class="${statusPillClass(status)}">${escapeHtml(status)}</em>`],
+    ['Selected page', escapeHtml(getSelectedProjectPageLabel(pageMark))],
+    ['Quantity', escapeHtml(totalCount)],
+    ['Fits on selected page', escapeHtml(displayCurrentCount)],
+    ['Remaining', escapeHtml(overflowCount)],
+    ['Spacing', escapeHtml(spacing ? formatNumber(spacing) : '-')]
+  ].map(([label, value]) => `<span><b>${escapeHtml(label)}:</b> ${value}</span>`).join('');
+}
+
+function getSelectedProjectPageLabel(fallbackPageMark = '') {
+  const select = document.getElementById('modalExistingPage');
+  if (select && select.selectedIndex >= 0 && getPageMode() === 'existing') {
+    const option = select.options[select.selectedIndex];
+    if (option && option.value) {
+      return option.textContent || `Page ${option.value}`;
+    }
+  }
+
+  const pageMark = fallbackPageMark || document.getElementById('modalPage')?.value || '';
+  return pageMark ? `Page ${pageMark}` : 'Selected page';
+}
+
+function isMotorStarterBusbarPlacementEnabled() {
+  return getPlacementMode() === 'sql-bus-alignment';
+}
+
+async function prepareMotorStarterBusbarSubmit() {
+  const plan = analyzeMotorStarterSqlPlan(await ensureSqlPlacementPlanIsFresh());
+  if (plan.fitsCurrentPage) {
+    return true;
+  }
+
+  const decision = await showMotorStarterOverflowDecisionModal(plan);
+  if (decision === 'cancel') {
+    return false;
+  }
+
+  if (decision === 'split-to-next-page') {
+    document.getElementById('sqlQuantityOverflowMode').value = 'split-to-next-page';
+    state.sqlQuantityOverflowMode = 'split-to-next-page';
+    const refreshed = analyzeMotorStarterSqlPlan(await ensureSqlPlacementPlanIsFresh());
+    if (!refreshed.canSubmitPlannedPages) {
+      showToast(refreshed.blockingMessage || 'The next page does not have a valid R/S/T bus plan for this quantity.');
+      return false;
+    }
+    return true;
+  }
+
+  if (decision === 'fit-current-page-only') {
+    if (plan.fits <= 0) {
+      showToast('No motor starter macro fits on the selected page.');
+      return false;
+    }
+    document.getElementById('modalQuantity').value = plan.fits;
+    document.getElementById('sqlQuantityOverflowMode').value = 'current-page-only';
+    state.sqlQuantityOverflowMode = 'current-page-only';
+    updateInsertionModeFields();
+    const refreshed = analyzeMotorStarterSqlPlan(await ensureSqlPlacementPlanIsFresh());
+    if (!refreshed.fitsCurrentPage) {
+      showToast(refreshed.blockingMessage || 'Could not confirm a fitting current-page motor starter plan.');
+      return false;
+    }
+    return true;
+  }
+
+  return false;
+}
+
+async function ensureSqlPlacementPlanIsFresh() {
+  return await diagnoseSqlBusPlacement();
+}
+
+function analyzeMotorStarterSqlPlan(diagnostic) {
+  const requested = Math.max(1, Math.floor(asNumber(document.getElementById('modalQuantity')?.value, 1)));
+  const pageMark = asNumber(document.getElementById('modalExistingPage')?.value || document.getElementById('modalPage')?.value, 0);
+  const success = getValue(diagnostic, 'success', getValue(diagnostic, 'Success', false)) === true;
+  const allInside = getValue(diagnostic, 'quantityPlanAllInsideRBusRange', getValue(diagnostic, 'QuantityPlanAllInsideRBusRange', true)) === true;
+  const quantityPlan = getValue(diagnostic, 'quantityPlan', getValue(diagnostic, 'QuantityPlan', [])) || [];
+  const warnings = getValue(diagnostic, 'warnings', getValue(diagnostic, 'Warnings', [])) || [];
+  const message = getValue(diagnostic, 'message', getValue(diagnostic, 'Message', ''));
+  const items = Array.isArray(quantityPlan) ? quantityPlan : [];
+  const currentPageItems = items.filter(item => isQuantityPlanItemOnSelectedPage(item, pageMark));
+  const fits = items.length ? currentPageItems.length : (success && allInside ? requested : 0);
+  const planned = items.length || (success ? requested : 0);
+  const remaining = Math.max(0, requested - fits);
+  const canSubmitPlannedPages = success && allInside && planned >= requested;
+  const blockingMessage = !success
+    ? (message || warnings[0] || 'SQL motor starter placement failed.')
+    : (!allInside || planned < requested)
+      ? (warnings[0] || 'SQL motor starter quantity plan does not fit the available R bus space.')
+      : '';
+
+  return {
+    diagnostic,
+    requested,
+    fits,
+    remaining,
+    planned,
+    warnings,
+    fitsCurrentPage: success && allInside && fits >= requested,
+    canSubmitPlannedPages,
+    blockingMessage
+  };
+}
+
+function isQuantityPlanItemOnSelectedPage(item, selectedPageMark) {
+  const pageIndex = asNumber(getValue(item, 'pageIndex', getValue(item, 'PageIndex', 1)), 1);
+  const itemPage = asNumber(getValue(item, 'pageMark', getValue(item, 'PageMark', selectedPageMark)), selectedPageMark);
+  const continuation = getValue(item, 'continuationPage', getValue(item, 'ContinuationPage', false)) === true;
+  const insideRBusRange = getValue(item, 'insideRBusRange', getValue(item, 'InsideRBusRange', true)) === true;
+  return insideRBusRange && pageIndex <= 1 && !continuation && (selectedPageMark <= 0 || itemPage === selectedPageMark);
+}
+
+function showMotorStarterOverflowDecisionModal(plan) {
+  const modal = document.getElementById('motorStarterOverflowModal');
+  const message = document.getElementById('motorStarterOverflowMessage');
+  const status = document.getElementById('motorStarterOverflowStatus');
+  const splitBtn = document.getElementById('motorStarterSplitNextBtn');
+  const continuationBtn = document.getElementById('motorStarterCreateContinuationBtn');
+  const fitOnlyBtn = document.getElementById('motorStarterFitOnlyBtn');
+  const cancelBtn = document.getElementById('motorStarterOverflowCancelBtn');
+  if (!modal || !message || !status || !splitBtn || !continuationBtn || !fitOnlyBtn || !cancelBtn) {
+    return Promise.resolve('cancel');
+  }
+
+  message.textContent = [
+    'The selected page does not have enough available R bus space.',
+    '',
+    `Requested: ${plan.requested}`,
+    `Fits on selected page: ${plan.fits}`,
+    `Remaining: ${plan.remaining}`,
+    `Selected page: ${getSelectedProjectPageLabel()}`
+  ].join('\n');
+  status.textContent = 'Create continuation page requires backend support and is not available yet.';
+  fitOnlyBtn.textContent = plan.fits > 0
+    ? `Import only ${plan.fits} and ignore ${plan.remaining}`
+    : 'Import only fitting macros';
+  fitOnlyBtn.disabled = plan.fits <= 0;
+  continuationBtn.disabled = true;
+  continuationBtn.title = 'Create continuation page requires backend support and is not available yet.';
+  modal.hidden = false;
+  modal.style.display = 'grid';
+
+  return new Promise(resolve => {
+    const cleanup = decision => {
+      modal.hidden = true;
+      modal.style.display = 'none';
+      splitBtn.onclick = null;
+      continuationBtn.onclick = null;
+      fitOnlyBtn.onclick = null;
+      cancelBtn.onclick = null;
+      resolve(decision);
+    };
+
+    splitBtn.onclick = () => cleanup('split-to-next-page');
+    continuationBtn.onclick = null;
+    fitOnlyBtn.onclick = () => cleanup('fit-current-page-only');
+    cancelBtn.onclick = () => cleanup('cancel');
+  });
+}
+
+function formatOverflowModeLabel(mode) {
+  switch (mode) {
+    case 'current-page-only':
+    case 'current':
+      return 'current page only';
+    case 'split-to-next-page':
+    case 'split-pages':
+      return 'split to next page';
+    case 'split-to-selected-page':
+      return 'split to selected page';
+    default:
+      return mode || 'current page only';
+  }
 }
 
 function formatSqlPlacementDiagnostic(result) {
@@ -1861,6 +2381,34 @@ function formatSqlPlacementDiagnostic(result) {
   const s = getValue(result, 's', getValue(result, 'S', {}));
   const t = getValue(result, 't', getValue(result, 'T', {}));
   const warnings = getValue(result, 'warnings', getValue(result, 'Warnings', [])) || [];
+  const quantityPlan = getValue(result, 'quantityPlan', getValue(result, 'QuantityPlan', [])) || [];
+  const quantityPlanLines = quantityPlan.length ? [
+    'Quantity plan:',
+    ...quantityPlan.map(item => {
+      const index = getValue(item, 'index', getValue(item, 'Index', '?'));
+      const x = getValue(item, 'roundedPositionX', getValue(item, 'RoundedPositionX', getValue(item, 'positionX', getValue(item, 'PositionX', ''))));
+      const y = getValue(item, 'roundedPositionY', getValue(item, 'RoundedPositionY', getValue(item, 'positionY', getValue(item, 'PositionY', ''))));
+      const inside = getValue(item, 'insideRBusRange', getValue(item, 'InsideRBusRange', true));
+      const page = getValue(item, 'pageMark', getValue(item, 'PageMark', ''));
+      const pageIndex = getValue(item, 'pageIndex', getValue(item, 'PageIndex', ''));
+      const existing = getValue(item, 'existingPage', getValue(item, 'ExistingPage', true));
+      const pageText = page ? ` page=${page}` : (pageIndex ? ` pageIndex=${pageIndex}` : '');
+      return `#${index}${pageText} X=${x} Y=${y} inside R range=${inside} existingPage=${existing}`;
+    }),
+    `Optimization mode = ${getValue(result, 'quantityOptimizationMode', getValue(result, 'QuantityOptimizationMode', ''))}`,
+    `Overflow mode = ${getValue(result, 'quantityOverflowMode', getValue(result, 'QuantityOverflowMode', ''))}`,
+    `Requested overflow = ${getValue(result, 'requestedQuantityOverflowMode', getValue(result, 'RequestedQuantityOverflowMode', ''))}`,
+    `Overflow target page = ${getValue(result, 'quantityOverflowTargetPageMark', getValue(result, 'QuantityOverflowTargetPageMark', ''))}`,
+    `Pages used = ${getValue(result, 'quantityPagesUsed', getValue(result, 'QuantityPagesUsed', ''))}`,
+    `Available bus range = ${formatNumber(asNumber(getValue(result, 'quantityAvailableStartX', getValue(result, 'QuantityAvailableStartX', 0)), 0))}-${formatNumber(asNumber(getValue(result, 'quantityAvailableEndX', getValue(result, 'QuantityAvailableEndX', 0)), 0))}`,
+    `Group range = ${formatNumber(asNumber(getValue(result, 'quantityGroupStartX', getValue(result, 'QuantityGroupStartX', 0)), 0))}-${formatNumber(asNumber(getValue(result, 'quantityGroupEndX', getValue(result, 'QuantityGroupEndX', 0)), 0))}`,
+    `Group width = ${formatNumber(asNumber(getValue(result, 'quantityGroupWidth', getValue(result, 'QuantityGroupWidth', 0)), 0))}`,
+    `Min spacing X = ${formatNumber(asNumber(getValue(result, 'quantityMinSpacingX', getValue(result, 'QuantityMinSpacingX', 0)), 0))}`,
+    `Preferred spacing X = ${formatNumber(asNumber(getValue(result, 'quantityPreferredSpacingX', getValue(result, 'QuantityPreferredSpacingX', 0)), 0))}`,
+    `SpacingX = ${formatNumber(asNumber(getValue(result, 'quantitySpacingX', getValue(result, 'QuantitySpacingX', 0)), 0))}`,
+    `Spacing source = ${getValue(result, 'quantitySpacingSource', getValue(result, 'QuantitySpacingSource', ''))}`,
+    `All points inside R bus range = ${getValue(result, 'quantityPlanAllInsideRBusRange', getValue(result, 'QuantityPlanAllInsideRBusRange', true))}`
+  ] : [];
   return [
     `Fonte do posicionamento: ${escapePlain(getValue(result, 'source', getValue(result, 'Source', 'SQL Server')))}`,
     `Banco: ${escapePlain(getValue(result, 'databaseName', getValue(result, 'DatabaseName', '')))}`,
@@ -1889,6 +2437,7 @@ function formatSqlPlacementDiagnostic(result) {
     `User offset: X=${formatNumber(asNumber(getValue(result, 'userOffsetX', getValue(result, 'UserOffsetX', getValue(result, 'offsetX', getValue(result, 'OffsetX', 0)))), 0))} Y=${formatNumber(asNumber(getValue(result, 'userOffsetY', getValue(result, 'UserOffsetY', getValue(result, 'offsetY', getValue(result, 'OffsetY', 0)))), 0))}`,
     `Final export position: X=${formatNumber(asNumber(getValue(result, 'finalPositionX', getValue(result, 'FinalPositionX', getValue(result, 'positionX', getValue(result, 'PositionX', 0)))), 0))} Y=${formatNumber(asNumber(getValue(result, 'finalPositionY', getValue(result, 'FinalPositionY', getValue(result, 'positionY', getValue(result, 'PositionY', 0)))), 0))}`,
     `Position rounded: X=${getValue(result, 'positionX', getValue(result, 'PositionX', ''))} Y=${getValue(result, 'positionY', getValue(result, 'PositionY', ''))}`,
+    ...quantityPlanLines,
     `Delta R/S/T: R=${formatNumber(asNumber(getValue(result, 'deltaR', getValue(result, 'DeltaR', 0)), 0))} S=${formatNumber(asNumber(getValue(result, 'deltaS', getValue(result, 'DeltaS', 0)), 0))} T=${formatNumber(asNumber(getValue(result, 'deltaT', getValue(result, 'DeltaT', 0)), 0))}`,
     `Delta R/S/T are theoretical, based on configured macro anchors. Use calibrateSqlBusMacroAnchors after import to validate against actual SWE imported SQL geometry.`,
     `Fallback: ${getValue(result, 'fallback', getValue(result, 'Fallback', false))}`,
@@ -2365,6 +2914,8 @@ function resetMacroVariables(savedVariables = []) {
   state.currentMacroVariables = Array.isArray(savedVariables)
     ? savedVariables.map(normalizeVariable).filter(variable => variable.name)
     : [];
+  state.manufacturerPartsAnalysisIncomplete = false;
+  state.manufacturerPartsAnalysisMessage = '';
   renderMacroVariables({ variables: state.currentMacroVariables, warnings: [] });
   buildAndRenderComponentSlots().catch(err => setManufacturerPartsStatus(err.message, 'error'));
 }
@@ -2408,11 +2959,18 @@ async function analyzeMacroVariablesForModal(macroId, macroName) {
   setMacroVariablesStatus('Analyzing macro variables...');
   const result = await send('analyzeMacroVariables', { macroId, macroName });
   const foundVariables = getValue(result, 'variables', getValue(result, 'Variables', []));
+  const warnings = getValue(result, 'warnings', getValue(result, 'Warnings', [])) || [];
+  const success = getValue(result, 'success', getValue(result, 'Success', true)) === true;
+  const structured = getValue(result, 'structuredEwgAnalysisAvailable', getValue(result, 'StructuredEwgAnalysisAvailable', true));
+  state.manufacturerPartsAnalysisIncomplete = !success || structured === false || warnings.some(warning => /scan failed|analysis failed|not available|not structurally analyzed/i.test(String(warning || '')));
+  state.manufacturerPartsAnalysisMessage = state.manufacturerPartsAnalysisIncomplete
+    ? 'Manufacturer part variables could not be fully analyzed because macro variable scan failed.'
+    : '';
   state.currentMacroVariables = mergeSavedMacroVariableValues(foundVariables, savedVariables);
   renderMacroVariables({
     variables: state.currentMacroVariables,
-    warnings: getValue(result, 'warnings', getValue(result, 'Warnings', [])),
-    structuredEwgAnalysisAvailable: getValue(result, 'structuredEwgAnalysisAvailable', getValue(result, 'StructuredEwgAnalysisAvailable', true))
+    warnings,
+    structuredEwgAnalysisAvailable: structured
   });
   const slots = getValue(result, 'componentSlots', getValue(result, 'ComponentSlots', null));
   if (Array.isArray(slots)) {
@@ -2458,7 +3016,7 @@ function renderMacroVariables(result = {}) {
   const structured = getValue(result, 'structuredEwgAnalysisAvailable', true);
   const messages = [];
   if (Array.isArray(warnings) && warnings.length) {
-    messages.push(...warnings.map(warning => `<p class="muted warn">${escapeHtml(warning)}</p>`));
+    messages.push(...warnings.map(warning => cleanTextFromMarkup(warning)).filter(Boolean));
   }
   if (structured === false) {
     messages.push('EWG/DWG was not structurally analyzed. Visible drawing variables may have been missed.');
@@ -2478,7 +3036,11 @@ function renderGeneralMacroVariables(variables, messages = []) {
       return isValidGeneralMacroVariableName(name) && !isManufacturerPartVariable(name);
     });
 
-  const messageMarkup = (messages || []).map(message => `<p class="muted warn">${escapeHtml(message)}</p>`).join('');
+  const messageMarkup = (messages || [])
+    .map(cleanTextFromMarkup)
+    .filter(Boolean)
+    .map(message => `<p class="muted warn">${escapeHtml(message)}</p>`)
+    .join('');
   if (!editable.length) {
     container.innerHTML = `${messageMarkup}<p class="muted">No editable macro variables detected.</p>`;
     return;
@@ -2544,6 +3106,8 @@ function removeDiacritics(value) {
 
 async function buildAndRenderComponentSlots() {
   const existingSlots = state.currentComponentSlots || [];
+  state.manufacturerPartsAnalysisIncomplete = false;
+  state.manufacturerPartsAnalysisMessage = '';
   const result = await send('buildMacroComponentSlots', { macroVariables: collectMacroVariables() });
   state.currentComponentSlots = normalizeSlots(getValue(result, 'slots', getValue(result, 'Slots', []))).map(slot => {
     const existing = existingSlots.find(item => String(item.slotKey) === String(slot.slotKey));
@@ -2599,12 +3163,354 @@ function setManufacturerPartsStatus(message, kind = '') {
   container.innerHTML = `<p class="muted ${escapeHtml(kind)}">${escapeHtml(message)}</p>`;
 }
 
+function compactVariableName(name) {
+  return String(name || '').replace(/^%|%$/g, '') || 'missing';
+}
+
+function renderComponentPreviewContent(previewImage, slot) {
+  if (!previewImage) {
+    return `<span>${slot.previewLoading ? 'Generating...' : 'No preview'}</span>`;
+  }
+
+  const svgMarkup = decodeSvgDataUrl(previewImage);
+  if (svgMarkup) {
+    const normalizedSvg = sanitizeSvgPreviewMarkup(svgMarkup);
+    if (normalizedSvg) {
+      return `<div class="component-preview-fit" data-preview-kind="svg">${normalizedSvg}</div>`;
+    }
+  }
+
+  return `<img src="${escapeHtml(previewImage)}" alt="${escapeHtml(slot.displayName)}" />`;
+}
+
+function decodeSvgDataUrl(value) {
+  const text = String(value || '');
+  const match = text.match(/^data:image\/svg\+xml(?:;charset=[^;,]+)?(;base64)?,(.*)$/i);
+  if (!match) return '';
+  try {
+    const payload = match[2] || '';
+    if (!match[1]) return decodeURIComponent(payload);
+    const binary = atob(payload);
+    if (typeof TextDecoder === 'function') {
+      const bytes = Uint8Array.from(binary, char => char.charCodeAt(0));
+      return new TextDecoder('utf-8').decode(bytes);
+    }
+    return binary;
+  } catch {
+    return '';
+  }
+}
+
+function sanitizeSvgPreviewMarkup(markup) {
+  try {
+    const doc = new DOMParser().parseFromString(markup, 'image/svg+xml');
+    const svg = doc.documentElement;
+    if (!svg || svg.nodeName.toLowerCase() !== 'svg' || svg.querySelector('parsererror')) return '';
+
+    svg.querySelectorAll('script, foreignObject, text, tspan, title, desc').forEach(node => node.remove());
+    svg.querySelectorAll('*').forEach(node => {
+      [...node.attributes].forEach(attribute => {
+        const name = attribute.name.toLowerCase();
+        const value = String(attribute.value || '').trim().toLowerCase();
+        if (name.startsWith('on') || value.startsWith('javascript:')) {
+          node.removeAttribute(attribute.name);
+        }
+      });
+    });
+
+    svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+    svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+    svg.removeAttribute('width');
+    svg.removeAttribute('height');
+    svg.classList.add('component-preview-svg');
+    return new XMLSerializer().serializeToString(svg);
+  } catch {
+    return '';
+  }
+}
+
+function fitComponentPreviewContent(root = document) {
+  const previews = root.querySelectorAll('.part-preview.available');
+  previews.forEach(preview => {
+    const svg = preview.querySelector('svg');
+    if (svg) {
+      fitSvgPreview(svg);
+      return;
+    }
+
+    const canvas = preview.querySelector('canvas');
+    if (canvas) {
+      fitCanvasPreview(canvas);
+    }
+  });
+}
+
+function fitSvgPreview(svg) {
+  requestAnimationFrame(() => {
+    try {
+      if (!svg || !svg.isConnected || typeof svg.getBBox !== 'function') return;
+      const usefulBox = getUsefulSvgPreviewBox(svg);
+      const box = usefulBox || svg.getBBox();
+      if (!box || box.width <= 0 || box.height <= 0) return;
+
+      if (!normalizeSvgPreviewGeometry(svg, box)) {
+        applyFittedSvgViewBox(svg, box);
+      }
+    } catch {
+      svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+    }
+  });
+}
+
+function getUsefulSvgPreviewBox(svg) {
+  const geometrySelector = 'path,line,polyline,polygon,rect,circle,ellipse,use';
+  const boxes = [...svg.querySelectorAll(geometrySelector)]
+    .map(element => getSvgElementPreviewBox(element))
+    .filter(Boolean);
+  if (!boxes.length) return null;
+
+  const overall = unionPreviewBoxes(boxes);
+  if (!overall || overall.width <= 0 || overall.height <= 0) return null;
+
+  const wireLike = boxes.filter(item => isExternalWireLikePreviewElement(item, overall));
+  const usefulBoxes = boxes.filter(item => !wireLike.includes(item));
+  if (!usefulBoxes.length || usefulBoxes.length < Math.max(2, Math.ceil(boxes.length * 0.08))) {
+    return null;
+  }
+
+  const cluster = findMainSvgPreviewCluster(usefulBoxes, overall);
+  if (!cluster || cluster.width <= 0 || cluster.height <= 0) return null;
+
+  const overallArea = Math.max(overall.width * overall.height, 1);
+  const clusterArea = Math.max(cluster.width * cluster.height, 1);
+  if (clusterArea < overallArea * 0.002) return null;
+
+  wireLike.forEach(item => {
+    item.element.setAttribute('data-preview-filtered', 'external-wire');
+    item.element.style.display = 'none';
+  });
+  return cluster;
+}
+
+function getSvgElementPreviewBox(element) {
+  try {
+    const style = window.getComputedStyle(element);
+    if (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0') return null;
+    const box = element.getBBox();
+    if (!box || (box.width <= 0 && box.height <= 0)) return null;
+    return {
+      element,
+      x: box.x,
+      y: box.y,
+      width: Math.max(box.width, 0),
+      height: Math.max(box.height, 0)
+    };
+  } catch {
+    return null;
+  }
+}
+
+function unionPreviewBoxes(items) {
+  const boxes = items.map(item => item.box || item);
+  if (!boxes.length) return null;
+  const minX = Math.min(...boxes.map(box => box.x));
+  const minY = Math.min(...boxes.map(box => box.y));
+  const maxX = Math.max(...boxes.map(box => box.x + box.width));
+  const maxY = Math.max(...boxes.map(box => box.y + box.height));
+  return {
+    x: minX,
+    y: minY,
+    width: maxX - minX,
+    height: maxY - minY
+  };
+}
+
+function isExternalWireLikePreviewElement(item, overall) {
+  const width = Math.max(item.width, 0);
+  const height = Math.max(item.height, 0);
+  const longSide = Math.max(width, height);
+  const shortSide = Math.max(Math.min(width, height), 0);
+  const overallLongSide = Math.max(overall.width, overall.height);
+  const edgeToleranceX = Math.max(overall.width * 0.04, 1);
+  const edgeToleranceY = Math.max(overall.height * 0.04, 1);
+  const touchesOuterEdge =
+    item.x <= overall.x + edgeToleranceX
+    || item.y <= overall.y + edgeToleranceY
+    || item.x + item.width >= overall.x + overall.width - edgeToleranceX
+    || item.y + item.height >= overall.y + overall.height - edgeToleranceY;
+  const veryLong = longSide >= overallLongSide * 0.42;
+  const veryThin = shortSide <= Math.max(overallLongSide * 0.025, 1.5);
+  const extremeAspect = longSide / Math.max(shortSide, 1) >= 10;
+  return touchesOuterEdge && veryLong && veryThin && extremeAspect;
+}
+
+function findMainSvgPreviewCluster(items, overall) {
+  const paddedItems = items.map(item => ({
+    box: padPreviewBox(item, 1.5),
+    source: item
+  }));
+  const threshold = Math.max(Math.min(overall.width, overall.height) * 0.16, 6);
+  const visited = new Set();
+  const clusters = [];
+
+  paddedItems.forEach((item, index) => {
+    if (visited.has(index)) return;
+    const queue = [index];
+    const members = [];
+    visited.add(index);
+    while (queue.length) {
+      const currentIndex = queue.shift();
+      const current = paddedItems[currentIndex];
+      members.push(current.source);
+      paddedItems.forEach((candidate, candidateIndex) => {
+        if (visited.has(candidateIndex)) return;
+        if (previewBoxGap(current.box, candidate.box) <= threshold) {
+          visited.add(candidateIndex);
+          queue.push(candidateIndex);
+        }
+      });
+    }
+    clusters.push(members);
+  });
+
+  const overallCenter = {
+    x: overall.x + overall.width / 2,
+    y: overall.y + overall.height / 2
+  };
+  const ranked = clusters.map(members => {
+    const box = unionPreviewBoxes(members);
+    const weight = members.reduce((sum, member) => {
+      return sum + Math.max(member.width, 1) * Math.max(member.height, 1) + Math.max(member.width, member.height);
+    }, 0);
+    const center = {
+      x: box.x + box.width / 2,
+      y: box.y + box.height / 2
+    };
+    const distance = Math.hypot(center.x - overallCenter.x, center.y - overallCenter.y);
+    const maxDistance = Math.max(Math.hypot(overall.width, overall.height) / 2, 1);
+    const centrality = 1 - Math.min(distance / maxDistance, 1);
+    return {
+      box,
+      score: weight * (0.75 + centrality * 0.5) * Math.min(1.35, Math.max(0.75, members.length / Math.max(items.length, 1) * 3))
+    };
+  }).sort((a, b) => b.score - a.score);
+
+  return ranked[0]?.box || null;
+}
+
+function padPreviewBox(box, amount) {
+  return {
+    x: box.x - amount,
+    y: box.y - amount,
+    width: box.width + amount * 2,
+    height: box.height + amount * 2
+  };
+}
+
+function previewBoxGap(a, b) {
+  const dx = Math.max(0, Math.max(a.x, b.x) - Math.min(a.x + a.width, b.x + b.width));
+  const dy = Math.max(0, Math.max(a.y, b.y) - Math.min(a.y + a.height, b.y + b.height));
+  return Math.hypot(dx, dy);
+}
+
+function applyFittedSvgViewBox(svg, box) {
+  const marginX = Math.max(box.width * 0.07, 1);
+  const marginY = Math.max(box.height * 0.07, 1);
+  const fitted = {
+    x: box.x - marginX,
+    y: box.y - marginY,
+    width: box.width + marginX * 2,
+    height: box.height + marginY * 2
+  };
+  svg.setAttribute('viewBox', `${fitted.x} ${fitted.y} ${fitted.width} ${fitted.height}`);
+  svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+  svg.classList.add('fitted');
+}
+
+function normalizeSvgPreviewGeometry(svg, box) {
+  try {
+    if (!svg || svg.dataset.previewNormalized === 'true' || !box || box.width <= 0 || box.height <= 0) return false;
+    const marginX = Math.max(box.width * 0.07, 1);
+    const marginY = Math.max(box.height * 0.07, 1);
+    const finalWidth = box.width + marginX * 2;
+    const finalHeight = box.height + marginY * 2;
+    const normalizedGroup = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    normalizedGroup.setAttribute('data-preview-normalized-content', 'true');
+    normalizedGroup.setAttribute('transform', `translate(${marginX - box.x} ${marginY - box.y})`);
+
+    const retainedRootElements = new Set(['defs', 'style', 'metadata']);
+    [...svg.childNodes].forEach(node => {
+      if (node.nodeType === Node.ELEMENT_NODE && retainedRootElements.has(node.nodeName.toLowerCase())) return;
+      normalizedGroup.appendChild(node);
+    });
+    svg.appendChild(normalizedGroup);
+    svg.setAttribute('viewBox', `0 0 ${finalWidth} ${finalHeight}`);
+    svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+    svg.dataset.previewNormalized = 'true';
+    svg.classList.add('fitted');
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function fitCanvasPreview(canvas) {
+  try {
+    const context = canvas.getContext('2d', { willReadFrequently: true });
+    if (!context || canvas.width <= 0 || canvas.height <= 0) return;
+    const data = context.getImageData(0, 0, canvas.width, canvas.height);
+    let minX = canvas.width;
+    let minY = canvas.height;
+    let maxX = -1;
+    let maxY = -1;
+    for (let y = 0; y < canvas.height; y += 1) {
+      for (let x = 0; x < canvas.width; x += 1) {
+        const index = (y * canvas.width + x) * 4;
+        if (data.data[index + 3] > 8) {
+          minX = Math.min(minX, x);
+          minY = Math.min(minY, y);
+          maxX = Math.max(maxX, x);
+          maxY = Math.max(maxY, y);
+        }
+      }
+    }
+    if (maxX < minX || maxY < minY) return;
+
+    const sourceWidth = maxX - minX + 1;
+    const sourceHeight = maxY - minY + 1;
+    const copy = document.createElement('canvas');
+    copy.width = canvas.width;
+    copy.height = canvas.height;
+    copy.getContext('2d').drawImage(canvas, 0, 0);
+    context.clearRect(0, 0, canvas.width, canvas.height);
+    const margin = 6;
+    const scale = Math.min((canvas.width - margin * 2) / sourceWidth, (canvas.height - margin * 2) / sourceHeight);
+    const targetWidth = sourceWidth * scale;
+    const targetHeight = sourceHeight * scale;
+    context.drawImage(
+      copy,
+      minX,
+      minY,
+      sourceWidth,
+      sourceHeight,
+      (canvas.width - targetWidth) / 2,
+      (canvas.height - targetHeight) / 2,
+      targetWidth,
+      targetHeight
+    );
+  } catch {
+    // Canvas pixels can be unreadable for external images; keep the original preview.
+  }
+}
+
 function renderManufacturerParts() {
   const container = document.getElementById('manufacturerParts');
   if (!container) return;
   const slots = getOrderedManufacturerSlots(state.currentComponentSlots || []);
   if (!slots.length) {
-    container.innerHTML = '<p class="muted">No manufacturer part variables detected.</p>';
+    container.innerHTML = state.manufacturerPartsAnalysisIncomplete
+      ? `<p class="muted warn">${escapeHtml(state.manufacturerPartsAnalysisMessage || 'Manufacturer part variables could not be fully analyzed because macro variable scan failed.')}</p>`
+      : '<p class="muted">No manufacturer part variables detected.</p>';
     return;
   }
 
@@ -2618,13 +3524,26 @@ function renderManufacturerParts() {
     const selectedPart = getSlotPart(slot);
     const importSources = getImportSourcesForSlot(slot);
     const selectedMarkup = selectedPart ? `
-      <div class="selected-part-card">
+      <div class="selected-part-card compact">
         <span>${escapeHtml(formatSelectedPart(selectedPart))}</span>
-        ${selectedPart.description ? `<span><b>Description:</b> ${escapeHtml(selectedPart.description)}</span>` : ''}
-      </div>` : '';
-    const autoReferenceNotice = slot.hasReferenceVariable
-      ? ''
-      : '<em class="muted warn">Reference field missing in this macro.</em>';
+        ${selectedPart.description ? `<small>${escapeHtml(selectedPart.description)}</small>` : ''}
+      </div>` : '<span class="muted part-empty-state">No manufacturer part selected.</span>';
+    const missingPieces = [];
+    if (!slot.hasReferenceVariable) missingPieces.push('part variable');
+    if (!slot.hasManufacturerVariable) missingPieces.push('manufacturer variable');
+    const incompleteBadge = missingPieces.length
+      ? '<span class="status-pill slot-incomplete">Incomplete</span>'
+      : '';
+    const incompleteNotice = missingPieces.length
+      ? `<small class="slot-incomplete-note">Incomplete pair: missing ${escapeHtml(missingPieces.join(' and '))}.</small>`
+      : '';
+    const manufacturerVariable = compactVariableName(slot.manufacturerVariableName);
+    const referenceVariable = compactVariableName(slot.referenceVariableName);
+    const variableDetailsMarkup = `
+      <div class="part-variable-details">
+        <span><b>Variables:</b> ${escapeHtml(referenceVariable)} / ${escapeHtml(manufacturerVariable)}</span>
+        ${incompleteNotice}
+      </div>`;
     const importMarkup = importSources.length ? `
       <label class="part-import">
         <span>Import from...</span>
@@ -2640,19 +3559,20 @@ function renderManufacturerParts() {
       ${groupHeader}
       <article class="part-slot">
         <div class="part-preview ${previewImage ? 'available' : ''}" title="${escapeHtml(previewImage ? '' : (slot.previewError || slot.previewFailureReason || ''))}">
-          ${previewImage ? `<img src="${escapeHtml(previewImage)}" alt="${escapeHtml(slot.displayName)}" />` : `<span>${slot.previewLoading ? 'Generating...' : 'No preview'}</span>`}
+          ${renderComponentPreviewContent(previewImage, slot)}
         </div>
         <div class="part-slot-main">
           <div class="part-slot-title">
             <strong>${escapeHtml(slot.displayName || fallbackComponentName(slot))}</strong>
             ${selectedPart ? '<span class="status-pill imported">Part selected</span>' : '<span class="status-pill pending">No part</span>'}
+            ${incompleteBadge}
           </div>
           ${slot.technicalCode && slot.technicalCode !== slot.displayName ? `<span class="muted technical-code">${escapeHtml(slot.technicalCode)}</span>` : ''}
-          ${selectedMarkup || '<span class="muted">No manufacturer part selected.</span>'}
-          ${autoReferenceNotice}
+          ${selectedMarkup}
+          ${variableDetailsMarkup}
         </div>
         <div class="part-actions">
-          <button type="button" class="ghost choose-part-btn" data-slot-key="${escapeHtml(slot.slotKey)}">Choose part</button>
+          <button type="button" class="ghost tiny choose-part-btn" data-slot-key="${escapeHtml(slot.slotKey)}">Choose part</button>
           ${slot.technicalCode ? `<button type="button" class="ghost tiny generate-preview-btn" data-slot-key="${escapeHtml(slot.slotKey)}">${slot.previewAvailable ? 'Refresh preview' : 'Preview'}</button>` : ''}
           ${PREVIEW_DEBUG_MODE && slot.technicalCode ? `<button type="button" class="ghost tiny diagnose-preview-btn" data-slot-key="${escapeHtml(slot.slotKey)}">Diagnose preview</button>` : ''}
           ${importMarkup}
@@ -2660,6 +3580,8 @@ function renderManufacturerParts() {
         ${diagnosticMarkup}
       </article>`;
   }).join('');
+
+  fitComponentPreviewContent(container);
 
   container.querySelectorAll('.choose-part-btn').forEach(button => {
     button.addEventListener('click', () => openPartPicker(button.dataset.slotKey));
@@ -3322,7 +4244,8 @@ function applyPartToSlot(slot, part, source) {
 
 function inferReferenceVariableName(slot) {
   const manufacturerName = String(slot?.manufacturerVariableName || '').trim();
-  const index = String(slot?.slotIndex || slot?.slotKey || '1').replace(/\D/g, '') || '1';
+  const slotIndex = asNumber(slot?.slotIndex, 0);
+  const index = slotIndex > 0 ? String(slotIndex) : '';
   if (/FABRICANTE/i.test(manufacturerName)) {
     return `%REFERENCIA${index}%`;
   }
@@ -3439,6 +4362,9 @@ async function saveMacro(event) {
     showToast('Enter a valid Macro/Circuit ID.');
     return;
   }
+  if (placementMode === 'sql-bus-alignment' && !(await prepareMotorStarterBusbarSubmit())) {
+    return;
+  }
   const quantity = Math.max(1, Math.floor(asNumber(document.getElementById('modalQuantity').value, 1)));
   const planValidation = validateSelectedPlacementPlanForSave(state.overflowHandlingMode || 'current', quantity);
   if (!planValidation.valid) {
@@ -3477,6 +4403,10 @@ async function saveMacro(event) {
     quantity,
     sqlPlacementOffsetX: asNumber(document.getElementById('sqlPlacementOffsetX')?.value, 0),
     sqlPlacementOffsetY: asNumber(document.getElementById('sqlPlacementOffsetY')?.value, 0),
+    sqlQuantityOverflowMode: getSqlOverflowTargetPagePayload().mode,
+    sqlQuantityOverflowTargetPageMark: getSqlOverflowTargetPagePayload().targetPageMark,
+    sqlQuantityOverflowTargetPageTag: getSqlOverflowTargetPagePayload().targetPageTag,
+    sqlQuantityOverflowTargetPageDescription: getSqlOverflowTargetPagePayload().targetPageDescription,
     sqlPlacementDiagnosticJson: placementMode === 'sql-bus-alignment' ? '' : (state.sqlPlacementDiagnostic ? JSON.stringify(state.sqlPlacementDiagnostic) : ''),
     allowSqlPlacementFallback: false,
     overflowHandlingMode: placementMode === 'sql-bus-alignment' ? 'current' : (state.overflowHandlingMode || 'current'),
@@ -3794,9 +4724,12 @@ function bindEvents() {
   document.getElementById('cancelMacroBtn').addEventListener('click', closeMacroModal);
   document.getElementById('macroForm').addEventListener('submit', event => saveMacro(event).catch(err => showToast(err.message)));
   document.getElementById('selectMacroBtn').addEventListener('click', () => selectMacroFromLibrary().catch(err => showToast(err.message)));
-  document.getElementById('modalFileType').addEventListener('change', renderPageOptions);
+  document.getElementById('modalFileType').addEventListener('change', () => { renderPageOptions(); renderSqlOverflowTargetPageOptions(); });
   document.getElementById('insertNewPage').addEventListener('change', () => setPageMode('new'));
   document.getElementById('insertExistingPage').addEventListener('change', () => setPageMode('existing'));
+  document.querySelectorAll('[data-page-mode]').forEach(button => {
+    button.addEventListener('click', () => setPageMode(button.dataset.pageMode));
+  });
   document.getElementById('modalExistingPage').addEventListener('change', () => {
     syncSelectedPageDescription();
     recalculateModalPlacement();
@@ -3806,16 +4739,27 @@ function bindEvents() {
   });
   document.getElementById('placementModeSelect').addEventListener('change', event => {
     setPlacementMode(event.target.value);
-    if (event.target.value === 'sql-bus-alignment') {
-      diagnoseSqlBusPlacement().catch(err => showToast(err.message));
-    }
   });
+  const motorStarterBusbarToggle = document.getElementById('motorStarterBusbarToggle');
+  if (motorStarterBusbarToggle) {
+    motorStarterBusbarToggle.addEventListener('change', event => {
+      setPlacementMode(event.target.checked ? 'sql-bus-alignment' : 'auto');
+      if (event.target.checked) {
+        diagnoseSqlBusPlacement().catch(err => showToast(err.message));
+      }
+    });
+  }
   document.getElementById('modalMacroId').addEventListener('change', recalculateModalPlacement);
   document.getElementById('modalMacroName').addEventListener('change', recalculateModalPlacement);
   document.getElementById('modalPositionX').addEventListener('input', recalculateModalPlacement);
   document.getElementById('modalPositionY').addEventListener('input', recalculateModalPlacement);
   document.getElementById('sqlPlacementOffsetX').addEventListener('input', () => diagnoseSqlBusPlacement().catch(err => showToast(err.message)));
   document.getElementById('sqlPlacementOffsetY').addEventListener('input', () => diagnoseSqlBusPlacement().catch(err => showToast(err.message)));
+  document.getElementById('sqlQuantityOverflowMode').addEventListener('change', () => {
+    updateSqlOverflowFields();
+    diagnoseSqlBusPlacement().catch(err => showToast(err.message));
+  });
+  document.getElementById('sqlQuantityOverflowTargetPage').addEventListener('change', () => diagnoseSqlBusPlacement().catch(err => showToast(err.message)));
   document.getElementById('modalQuantity').addEventListener('input', () => {
     updateInsertionModeFields();
     recalculateModalPlacement();
@@ -3845,7 +4789,16 @@ function bindEvents() {
   }
   const refreshLayoutPreviewBtn = document.getElementById('refreshLayoutPreviewBtn');
   if (refreshLayoutPreviewBtn) {
-    refreshLayoutPreviewBtn.addEventListener('click', () => generatePageLayoutPreviewFromCurrentAnalysis(true).catch(err => showToast(err.message)));
+    refreshLayoutPreviewBtn.addEventListener('click', () => {
+      console.debug('[EXA Preview Debug] refresh clicked', {
+        modalMacroId: document.getElementById('modalMacroId')?.value,
+        modalMacroName: document.getElementById('modalMacroName')?.value,
+        hasCurrentMacroAnalysis: !!state.currentMacroAnalysis,
+        currentMacroAnalysis: state.currentMacroAnalysis,
+        selectedPlacementPlan: state.selectedPlacementPlan
+      });
+      generatePageLayoutPreviewFromCurrentAnalysis(true).catch(err => showToast(err.message));
+    });
   }
   const diagnoseBusAlignmentBtn = document.getElementById('diagnoseBusAlignmentBtn');
   if (diagnoseBusAlignmentBtn) {

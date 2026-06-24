@@ -451,18 +451,45 @@ namespace Automation_API.Services
 
             if (string.Equals(circuit.PlacementStrategy, "sql-bus-alignment", StringComparison.OrdinalIgnoreCase))
             {
-                rows.Add(new AutomationCircuitRow
+                List<SqlBusPlacementInstance> sqlInstances = ResolveSqlBusExportInstances(circuit);
+                int total = sqlInstances.Count == 0 ? 1 : sqlInstances.Count;
+                if (sqlInstances.Count == 0)
                 {
-                    Circuit = circuit,
-                    PositionX = circuit.PositionX,
-                    PositionY = circuit.PositionY,
-                    PageMark = circuit.PageMark,
-                    PageTag = GetEffectivePageTag(circuit),
-                    PageDescription = circuit.PageDescription,
-                    ExistingPage = string.Equals(circuit.PageMode, "existing", StringComparison.OrdinalIgnoreCase),
-                    CopyIndex = 1,
-                    TotalCopies = 1
-                });
+                    sqlInstances.Add(new SqlBusPlacementInstance
+                    {
+                        Index = 1,
+                        PositionX = circuit.PositionX,
+                        PositionY = circuit.PositionY,
+                        RoundedPositionX = RoundExportPosition(circuit.PositionX),
+                        RoundedPositionY = RoundExportPosition(circuit.PositionY),
+                        InsideRBusRange = true
+                    });
+                }
+
+                foreach (SqlBusPlacementInstance instance in sqlInstances)
+                {
+                    int pageMark = instance.PageMark > 0 ? instance.PageMark : circuit.PageMark;
+                    bool existingPage = instance.ExistingPage || (instance.PageIndex <= 1 && string.Equals(circuit.PageMode, "existing", StringComparison.OrdinalIgnoreCase));
+                    string pageTag = string.IsNullOrWhiteSpace(instance.PageTag)
+                        ? (pageMark <= 0 ? GetEffectivePageTag(circuit) : FormatPageTag(pageMark))
+                        : instance.PageTag;
+                    string pageDescription = string.IsNullOrWhiteSpace(instance.PageDescription)
+                        ? (instance.PageIndex <= 1 ? circuit.PageDescription : BuildContinuationDescription(circuit.PageDescription, pageMark))
+                        : instance.PageDescription;
+
+                    rows.Add(new AutomationCircuitRow
+                    {
+                        Circuit = circuit,
+                        PositionX = ResolveRoundedExportPosition(instance.RoundedPositionX, instance.PositionX),
+                        PositionY = ResolveRoundedExportPosition(instance.RoundedPositionY, instance.PositionY),
+                        PageMark = pageMark,
+                        PageTag = pageTag,
+                        PageDescription = pageDescription,
+                        ExistingPage = existingPage,
+                        CopyIndex = instance.Index <= 0 ? rows.Count + 1 : instance.Index,
+                        TotalCopies = total
+                    });
+                }
                 return rows;
             }
 
@@ -513,6 +540,75 @@ namespace Automation_API.Services
                 TotalCopies = 1
             });
             return rows;
+        }
+
+        private static List<SqlBusPlacementInstance> ResolveSqlBusExportInstances(CircuitConfiguration circuit)
+        {
+            List<SqlBusPlacementInstance> result = new List<SqlBusPlacementInstance>();
+            if (circuit == null)
+            {
+                return result;
+            }
+
+            SqlBusAlignmentResult diagnostic = DeserializeSqlBusDiagnostic(circuit.SqlPlacementDiagnosticJson);
+            if (diagnostic != null && diagnostic.QuantityPlan != null && diagnostic.QuantityPlan.Count > 0)
+            {
+                return diagnostic.QuantityPlan
+                    .Where(item => item != null)
+                    .OrderBy(item => item.Index <= 0 ? int.MaxValue : item.Index)
+                    .ToList();
+            }
+
+            int quantity = circuit.Quantity <= 0 ? 1 : circuit.Quantity;
+            double spacingX = circuit.MacroWidth > 0 ? circuit.MacroWidth + 10.0 : 25.0;
+            for (int i = 0; i < quantity; i++)
+            {
+                double x = circuit.PositionX + (i * spacingX);
+                double y = circuit.PositionY;
+                result.Add(new SqlBusPlacementInstance
+                {
+                    Index = i + 1,
+                    PositionX = x,
+                    PositionY = y,
+                    RoundedPositionX = (int)Math.Round(x, MidpointRounding.AwayFromZero),
+                    RoundedPositionY = (int)Math.Round(y, MidpointRounding.AwayFromZero),
+                    InsideRBusRange = true
+                });
+            }
+
+            return result;
+        }
+
+        private static int ResolveRoundedExportPosition(int roundedPosition, double rawPosition)
+        {
+            if (roundedPosition != 0 || Math.Abs(rawPosition) < 0.0001)
+            {
+                return roundedPosition;
+            }
+
+            return RoundExportPosition(rawPosition);
+        }
+
+        private static int RoundExportPosition(double value)
+        {
+            return (int)Math.Round(value, MidpointRounding.AwayFromZero);
+        }
+
+        private static SqlBusAlignmentResult DeserializeSqlBusDiagnostic(string json)
+        {
+            if (string.IsNullOrWhiteSpace(json) || !LooksLikeJson(json))
+            {
+                return null;
+            }
+
+            try
+            {
+                return new JavaScriptSerializer().Deserialize<SqlBusAlignmentResult>(json);
+            }
+            catch
+            {
+                return null;
+            }
         }
 
         private static void WriteAutomationCircuitRow(IXLWorksheet sheet1, IXLWorksheet sheet2, Dictionary<string, int> headerMap, int headerRow, int row, AutomationCircuitRow automationRow, MacroFileTypeResolver macroFileTypeResolver)

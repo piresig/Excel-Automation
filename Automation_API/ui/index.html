@@ -257,52 +257,54 @@
         <button type="button" class="icon-btn" id="closeMacroModal">&times;</button>
       </div>
 
-      <div class="page-choice">
-        <label class="checkline">
-          <input type="checkbox" id="insertNewPage" checked />
-          Insert into a new page
-        </label>
-        <label class="checkline">
-          <input type="checkbox" id="insertExistingPage" />
-          Insert into an existing page
-        </label>
-      </div>
+      <input id="modalMacroId" type="hidden" />
+      <input id="modalDescription" type="hidden" />
+      <input id="manualPositionToggle" type="checkbox" class="visually-hidden-state" tabindex="-1" aria-hidden="true" />
+      <input type="checkbox" id="insertNewPage" class="visually-hidden-state" checked tabindex="-1" aria-hidden="true" />
+      <input type="checkbox" id="insertExistingPage" class="visually-hidden-state" tabindex="-1" aria-hidden="true" />
 
-      <div class="modal-grid">
-        <label>
-          Macro/Circuit ID
-          <input id="modalMacroId" type="number" min="1" step="1" placeholder="Automatic" />
-        </label>
-        <label>
-          Macro Name
+      <div class="macro-quantity-row">
+        <label class="macro-select-field">
+          Macro
           <div class="input-action">
             <input id="modalMacroName" placeholder="Select a macro from the library" />
             <button type="button" class="ghost" id="selectMacroBtn">Library</button>
           </div>
         </label>
-        <label class="span-2">
-          Macro Description
-          <input id="modalDescription" placeholder="Motor starter, panel command, safety relay..." />
-        </label>
-        <label>
-          Load Power
-          <input id="modalLoadPower" type="number" min="0" step="0.01" placeholder="1500" />
-        </label>
-        <label>
+        <label class="quantity-field">
           Quantity
           <input id="modalQuantity" type="number" min="1" step="1" value="1" />
         </label>
-        <label class="checkline span-2">
-          <input id="manualPositionToggle" type="checkbox" />
-          Advanced: manual position
+      </div>
+
+      <div class="add-macro-topline">
+        <label class="switch-label motor-starter-toggle">
+          <input id="motorStarterBusbarToggle" type="checkbox" />
+          <span>
+            <strong>Motor starter busbar placement</strong>
+            <small>Use R/S/T busbars to place motor starter macros.</small>
+          </span>
         </label>
-        <label class="span-2">
-          Positioning mode
-          <select id="placementModeSelect">
-            <option value="auto" selected>Automatic</option>
-            <option value="manual">Manual</option>
-            <option value="sql-bus-alignment">Use SQL busbars</option>
-          </select>
+      </div>
+
+      <div class="target-page-row">
+        <div class="insert-target">
+          <span>Insert target</span>
+          <div class="segmented-control" role="group" aria-label="Insert target">
+            <button type="button" id="pageModeNewBtn" data-page-mode="new">New page</button>
+            <button type="button" id="pageModeExistingBtn" data-page-mode="existing">Existing page</button>
+          </div>
+        </div>
+        <label id="existingPageField">
+          Project Page
+          <select id="modalExistingPage"></select>
+        </label>
+      </div>
+
+      <div class="modal-grid">
+        <label>
+          Load Power
+          <input id="modalLoadPower" type="number" min="0" step="0.01" placeholder="1500" />
         </label>
         <label class="manual-position-field" hidden>
           Position X
@@ -320,6 +322,18 @@
           SQL Offset Y
           <input id="sqlPlacementOffsetY" type="number" step="0.01" value="0" />
         </label>
+        <label class="sql-placement-field sql-overflow-internal" hidden>
+          SQL overflow
+          <select id="sqlQuantityOverflowMode">
+            <option value="current-page-only">Block if it does not fit</option>
+            <option value="split-to-next-page" selected>Split to next page</option>
+            <option value="split-to-selected-page">Split to selected page</option>
+          </select>
+        </label>
+        <label class="sql-placement-field sql-overflow-internal sql-overflow-target-field" hidden>
+          Overflow target page
+          <select id="sqlQuantityOverflowTargetPage"></select>
+        </label>
         <label id="fileTypeField" hidden>
           File Type
           <select id="modalFileType">
@@ -330,9 +344,12 @@
             <option value="12">Scheme mixed</option>
           </select>
         </label>
-        <label class="span-2" id="existingPageField">
-          Project Page
-          <select id="modalExistingPage"></select>
+        <label>
+          Positioning mode
+          <select id="placementModeSelect">
+            <option value="auto" selected>Automatic</option>
+            <option value="manual">Manual</option>
+          </select>
         </label>
         <label id="newPageMarkField" hidden>
           New Page Number
@@ -346,11 +363,17 @@
 
       <div class="variables-panel">
         <div>
-          <strong>Smart placement</strong>
-          <div class="muted" id="macroPlacementInfo">Select a macro to analyze geometry and calculate automatic placement.</div>
+          <div class="smart-placement-heading">
+            <strong>Smart placement</strong>
+            <div class="muted" id="macroPlacementInfo">Select a macro to analyze geometry and calculate automatic placement.</div>
+          </div>
+          <div class="motor-starter-plan" id="motorStarterPlanPanel" hidden>
+            <strong>Motor starter plan</strong>
+            <div id="motorStarterPlanSummary">Select a macro and refresh the plan.</div>
+          </div>
           <div class="page-layout-preview" id="pageLayoutPreviewPanel">
             <div class="page-layout-preview-header">
-              <strong>Page layout preview</strong>
+              <strong>Preview</strong>
               <div class="page-layout-actions">
                 <button type="button" class="ghost tiny" id="refreshLayoutPreviewBtn">Refresh layout preview</button>
               </div>
@@ -362,35 +385,6 @@
             <div class="page-layout-tabs" id="pageLayoutPreviewTabs"></div>
             <div class="page-layout-badges" id="pageLayoutPreviewBadges"></div>
           </div>
-          <details class="bus-alignment-panel" id="busWireAlignmentPanel">
-            <summary>Bus wire alignment diagnostic</summary>
-            <div class="bus-alignment-actions">
-              <button type="button" class="ghost tiny" id="diagnoseBusAlignmentBtn">Diagnose bus alignment</button>
-              <button type="button" class="ghost tiny" id="diagnosePageDrawingPathBtn">Diagnose page drawing path</button>
-              <button type="button" class="ghost tiny" id="auditProjectRstSqlBusBtn">Audit R/S/T from SQL</button>
-              <button type="button" class="ghost tiny" id="diagnoseSqlPlacementBtn">Diagnose SQL placement</button>
-              <button type="button" class="ghost tiny" id="calibrateSqlMacroAnchorsBtn">Calibrate imported SQL anchors</button>
-            </div>
-            <div class="bus-alignment-status" id="busWireAlignmentStatus">Diagnostic not run.</div>
-            <div class="bus-alignment-preview" id="busWireAlignmentPreview"></div>
-            <div class="page-layout-badges" id="busWireAlignmentBadges"></div>
-            <div class="rst-sql-audit-panel" id="projectRstSqlBusAuditPanel" hidden>
-              <div class="bus-alignment-status" id="projectRstSqlBusAuditStatus">SQL R/S/T audit not run.</div>
-              <div class="bus-alignment-preview" id="projectRstSqlBusAuditPreview"></div>
-              <div class="page-layout-badges" id="projectRstSqlBusAuditBadges"></div>
-              <pre id="projectRstSqlBusAuditDetails"></pre>
-            </div>
-            <pre id="busWireAlignmentDetails"></pre>
-          </details>
-          <div class="sql-placement-diagnostic" id="sqlPlacementDiagnosticPanel" hidden>
-            <strong>SQL positioning diagnostic</strong>
-            <pre id="sqlPlacementDiagnosticDetails"></pre>
-          </div>
-          <div class="sql-placement-diagnostic" id="sqlAnchorCalibrationPanel" hidden>
-            <strong>SQL anchor calibration</strong>
-            <pre id="sqlAnchorCalibrationDetails"></pre>
-          </div>
-          <div id="macroPlacementDebugInfo"></div>
         </div>
       </div>
       <div id="macroVariables" hidden></div>
@@ -453,11 +447,63 @@
         </details>
       </div>
 
+      <details class="technical-details-panel" id="advancedTechnicalDetails">
+        <summary>Advanced technical details</summary>
+        <div class="bus-alignment-panel" id="busWireAlignmentPanel">
+          <strong>Bus wire alignment diagnostic</strong>
+          <div class="bus-alignment-actions">
+            <button type="button" class="ghost tiny" id="diagnoseBusAlignmentBtn">Diagnose bus alignment</button>
+            <button type="button" class="ghost tiny" id="diagnosePageDrawingPathBtn">Diagnose page drawing path</button>
+            <button type="button" class="ghost tiny" id="auditProjectRstSqlBusBtn">Audit R/S/T from SQL</button>
+            <button type="button" class="ghost tiny" id="diagnoseSqlPlacementBtn">Diagnose SQL placement</button>
+            <button type="button" class="ghost tiny" id="calibrateSqlMacroAnchorsBtn">Calibrate imported SQL anchors</button>
+          </div>
+          <div class="bus-alignment-status" id="busWireAlignmentStatus">Diagnostic not run.</div>
+          <div class="bus-alignment-preview" id="busWireAlignmentPreview"></div>
+          <div class="page-layout-badges" id="busWireAlignmentBadges"></div>
+          <div class="rst-sql-audit-panel" id="projectRstSqlBusAuditPanel" hidden>
+            <div class="bus-alignment-status" id="projectRstSqlBusAuditStatus">SQL R/S/T audit not run.</div>
+            <div class="bus-alignment-preview" id="projectRstSqlBusAuditPreview"></div>
+            <div class="page-layout-badges" id="projectRstSqlBusAuditBadges"></div>
+            <pre id="projectRstSqlBusAuditDetails"></pre>
+          </div>
+          <pre id="busWireAlignmentDetails"></pre>
+        </div>
+        <div class="sql-placement-diagnostic" id="sqlPlacementDiagnosticPanel" hidden>
+          <strong>SQL positioning diagnostic</strong>
+          <pre id="sqlPlacementDiagnosticDetails"></pre>
+        </div>
+        <div class="sql-placement-diagnostic" id="sqlAnchorCalibrationPanel" hidden>
+          <strong>SQL anchor calibration</strong>
+          <pre id="sqlAnchorCalibrationDetails"></pre>
+        </div>
+        <div id="macroPlacementDebugInfo"></div>
+      </details>
+
       <div class="modal-actions">
         <button type="button" class="ghost" id="cancelMacroBtn">Cancel</button>
         <button type="submit" class="primary" id="macroSubmitBtn">Add Macro</button>
       </div>
     </form>
+  </div>
+
+  <div class="modal-backdrop" id="motorStarterOverflowModal" hidden>
+    <div class="modal small-modal">
+      <div class="modal-header">
+        <div>
+          <span class="eyebrow">Motor starter</span>
+          <h2>Motor starter quantity overflow</h2>
+        </div>
+      </div>
+      <p class="muted" id="motorStarterOverflowMessage"></p>
+      <div class="overflow-decision-actions">
+        <button type="button" class="primary" id="motorStarterSplitNextBtn">Split to next existing page</button>
+        <button type="button" class="ghost" id="motorStarterCreateContinuationBtn">Create continuation page</button>
+        <button type="button" class="ghost" id="motorStarterFitOnlyBtn">Import only fitting macros</button>
+        <button type="button" class="danger" id="motorStarterOverflowCancelBtn">Cancel</button>
+      </div>
+      <p class="muted tiny-note" id="motorStarterOverflowStatus"></p>
+    </div>
   </div>
 
   <div class="modal-backdrop" id="partialFitModal" hidden>

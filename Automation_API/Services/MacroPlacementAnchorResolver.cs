@@ -1,4 +1,4 @@
-using Automation_API.Domain;
+﻿using Automation_API.Domain;
 using System;
 
 namespace Automation_API.Services
@@ -49,6 +49,8 @@ namespace Automation_API.Services
                 ProjectRLayoutOffsetX = 0,
                 DefaultOffsetX = 0,
                 DefaultOffsetY = 0,
+                SqlBusQuantitySpacingX = 0,
+                SqlBusQuantitySpacingSource = string.Empty,
                 Source = "legacy-no-calibrated-macro-anchor",
                 Diagnostic = "No calibrated macro anchor was found; SQL placement keeps the legacy export-position anchor."
             };
@@ -72,6 +74,8 @@ namespace Automation_API.Services
                 HasMacroRstInputEndpoints = true,
                 DefaultOffsetX = 0,
                 DefaultOffsetY = 0,
+                SqlBusQuantitySpacingX = 0,
+                SqlBusQuantitySpacingSource = string.Empty,
                 Source = Safe(source),
                 Diagnostic = "Partida Direta uses R as the master connection point. R/S/T relative endpoints were calibrated from SWE visual import: R=(203,258), S=(208,253), T=(213,248) against exported position X=200,Y=282."
             };
@@ -97,6 +101,8 @@ namespace Automation_API.Services
                 ProjectRLayoutOffsetX = 3,
                 DefaultOffsetX = 0,
                 DefaultOffsetY = 0,
+                SqlBusQuantitySpacingX = 40,
+                SqlBusQuantitySpacingSource = "macro-specific:Partida Direta:visual-clearance-minimum",
                 Source = Safe(source),
                 Diagnostic = "The macro export insertion point is the R input endpoint; no internal R anchor compensation is applied."
             };
@@ -123,6 +129,8 @@ namespace Automation_API.Services
                 ProjectRLayoutOffsetX = 0,
                 DefaultOffsetX = defaultOffsetX,
                 DefaultOffsetY = defaultOffsetY,
+                SqlBusQuantitySpacingX = 0,
+                SqlBusQuantitySpacingSource = string.Empty,
                 Source = Safe(source),
                 Diagnostic = "#mac_posx/#mac_posy is the export position used by placementHint; the target anchor is the top center of the predicted macro box. Default macro offsets are applied before manual SQL offsets."
             };
@@ -148,6 +156,8 @@ namespace Automation_API.Services
                 ProjectRLayoutOffsetX = 0,
                 DefaultOffsetX = 0,
                 DefaultOffsetY = 0,
+                SqlBusQuantitySpacingX = 0,
+                SqlBusQuantitySpacingSource = string.Empty,
                 Source = Safe(source),
                 Diagnostic = "Diagnostic conversion for systems where the exported position is the raw insertion base."
             };

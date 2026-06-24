@@ -11,6 +11,7 @@ namespace Automation_API.Domain
         public int PageFileId { get; set; }
         public string PageFileIdSource { get; set; }
         public int PageMark { get; set; }
+        public string PageTag { get; set; }
         public SqlBusPhaseLine R { get; set; }
         public SqlBusPhaseLine S { get; set; }
         public SqlBusPhaseLine T { get; set; }
@@ -57,6 +58,25 @@ namespace Automation_API.Domain
         public double FinalPositionY { get; set; }
         public int PositionX { get; set; }
         public int PositionY { get; set; }
+        public int Quantity { get; set; }
+        public double QuantitySpacingX { get; set; }
+        public string QuantitySpacingSource { get; set; }
+        public string QuantityOptimizationMode { get; set; }
+        public string QuantityOverflowMode { get; set; }
+        public string RequestedQuantityOverflowMode { get; set; }
+        public int QuantityOverflowTargetPageMark { get; set; }
+        public string QuantityOverflowTargetPageTag { get; set; }
+        public string QuantityOverflowTargetPageDescription { get; set; }
+        public int QuantityPagesUsed { get; set; }
+        public double QuantityAvailableStartX { get; set; }
+        public double QuantityAvailableEndX { get; set; }
+        public double QuantityGroupStartX { get; set; }
+        public double QuantityGroupEndX { get; set; }
+        public double QuantityGroupWidth { get; set; }
+        public double QuantityMinSpacingX { get; set; }
+        public double QuantityPreferredSpacingX { get; set; }
+        public bool QuantityPlanAllInsideRBusRange { get; set; }
+        public List<SqlBusPlacementInstance> QuantityPlan { get; set; }
         public double MacroMinX { get; set; }
         public double MacroMinY { get; set; }
         public double MacroMaxX { get; set; }
@@ -73,6 +93,7 @@ namespace Automation_API.Domain
             Source = "sql-server";
             DatabaseName = string.Empty;
             PageFileIdSource = string.Empty;
+            PageTag = string.Empty;
             R = new SqlBusPhaseLine { Name = "R" };
             S = new SqlBusPhaseLine { Name = "S" };
             T = new SqlBusPhaseLine { Name = "T" };
@@ -85,8 +106,44 @@ namespace Automation_API.Domain
             MacroAnchorSource = string.Empty;
             MacroAnchorDiagnostic = string.Empty;
             MacroGeometrySource = string.Empty;
+            Quantity = 1;
+            QuantitySpacingSource = string.Empty;
+            QuantityOptimizationMode = string.Empty;
+            QuantityOverflowMode = "current-page-only";
+            RequestedQuantityOverflowMode = string.Empty;
+            QuantityOverflowTargetPageMark = 0;
+            QuantityOverflowTargetPageTag = string.Empty;
+            QuantityOverflowTargetPageDescription = string.Empty;
+            QuantityPagesUsed = 1;
+            QuantityPlanAllInsideRBusRange = true;
+            QuantityPlan = new List<SqlBusPlacementInstance>();
             Message = string.Empty;
             Warnings = new List<string>();
+        }
+    }
+
+    public class SqlBusPlacementInstance
+    {
+        public int Index { get; set; }
+        public double PositionX { get; set; }
+        public double PositionY { get; set; }
+        public int RoundedPositionX { get; set; }
+        public int RoundedPositionY { get; set; }
+        public bool InsideRBusRange { get; set; }
+        public int PageIndex { get; set; }
+        public int PageMark { get; set; }
+        public string PageTag { get; set; }
+        public string PageDescription { get; set; }
+        public bool ExistingPage { get; set; }
+        public string Warning { get; set; }
+
+        public SqlBusPlacementInstance()
+        {
+            PageIndex = 1;
+            PageTag = string.Empty;
+            PageDescription = string.Empty;
+            ExistingPage = true;
+            Warning = string.Empty;
         }
     }
 

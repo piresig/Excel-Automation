@@ -3,6 +3,8 @@ using System;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
+using System.Reflection;
+using System.Text;
 
 namespace Automation_API.Services
 {
@@ -99,8 +101,41 @@ namespace Automation_API.Services
             catch (Exception ex)
             {
                 result.Warnings.Add("SQLite failed; bounding box could not be extracted. " + ex.Message);
+                result.Warnings.Add("bounding box could not be extracted because SQLite native dependency failed.");
+                result.Logs.Add(BuildSQLiteNativeDiagnostic(databasePath));
                 result.BoundingBox = new BoundingBoxInfo { Source = "SQLITE", IsKnown = false };
             }
+        }
+
+        private static string BuildSQLiteNativeDiagnostic(string databasePath)
+        {
+            string baseDirectory = AppDomain.CurrentDomain.BaseDirectory ?? string.Empty;
+            string assemblyLocation = Assembly.GetExecutingAssembly().Location ?? string.Empty;
+            string assemblyDirectory = string.IsNullOrWhiteSpace(assemblyLocation) ? string.Empty : Path.GetDirectoryName(assemblyLocation);
+            string[] candidates = new[]
+            {
+                Path.Combine(baseDirectory, "SQLite.Interop.dll"),
+                Path.Combine(baseDirectory, "x64", "SQLite.Interop.dll"),
+                Path.Combine(baseDirectory, "x86", "SQLite.Interop.dll"),
+                string.IsNullOrWhiteSpace(assemblyDirectory) ? string.Empty : Path.Combine(assemblyDirectory, "SQLite.Interop.dll"),
+                string.IsNullOrWhiteSpace(assemblyDirectory) ? string.Empty : Path.Combine(assemblyDirectory, "x64", "SQLite.Interop.dll"),
+                string.IsNullOrWhiteSpace(assemblyDirectory) ? string.Empty : Path.Combine(assemblyDirectory, "x86", "SQLite.Interop.dll")
+            };
+
+            StringBuilder builder = new StringBuilder();
+            builder.AppendLine("SQLite native dependency diagnostic:");
+            builder.AppendLine("Environment.Is64BitProcess=" + Environment.Is64BitProcess);
+            builder.AppendLine("AppDomain.CurrentDomain.BaseDirectory=" + baseDirectory);
+            builder.AppendLine("Assembly location=" + assemblyLocation);
+            builder.AppendLine("Macro SQLite database=" + (databasePath ?? string.Empty));
+            builder.AppendLine("PATH=" + (Environment.GetEnvironmentVariable("PATH") ?? string.Empty));
+            builder.AppendLine("SQLite.Interop.dll candidate paths:");
+            foreach (string candidate in candidates.Where(path => !string.IsNullOrWhiteSpace(path)).Distinct(StringComparer.OrdinalIgnoreCase))
+            {
+                builder.AppendLine(" - " + candidate + " exists=" + File.Exists(candidate));
+            }
+
+            return builder.ToString();
         }
 
         private static void ReadDrawing(string macroFolder, MacroGeometryResult result)

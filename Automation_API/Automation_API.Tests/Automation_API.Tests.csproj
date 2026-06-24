@@ -37,6 +37,12 @@
     <Compile Include="..\Domain\MacroPlacementAnchor.cs">
       <Link>Domain\MacroPlacementAnchor.cs</Link>
     </Compile>
+    <Compile Include="..\Domain\MacroComponentSlot.cs">
+      <Link>Domain\MacroComponentSlot.cs</Link>
+    </Compile>
+    <Compile Include="..\Domain\MacroVariableAssignment.cs">
+      <Link>Domain\MacroVariableAssignment.cs</Link>
+    </Compile>
     <Compile Include="..\Domain\ProjectRstSqlBusAudit.cs">
       <Link>Domain\ProjectRstSqlBusAudit.cs</Link>
     </Compile>
@@ -87,6 +93,9 @@
     </Compile>
     <Compile Include="..\Services\MacroPlacementAnchorResolver.cs">
       <Link>Services\MacroPlacementAnchorResolver.cs</Link>
+    </Compile>
+    <Compile Include="..\Services\MacroComponentSlotBuilder.cs">
+      <Link>Services\MacroComponentSlotBuilder.cs</Link>
     </Compile>
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />

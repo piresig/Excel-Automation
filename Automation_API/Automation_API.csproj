@@ -274,9 +274,6 @@
     <None Include="app.config" />
     <None Include="Automation_API.snk" />
     <None Include="packages.config" />
-    <None Include="packages\Stub.System.Data.SQLite.Core.NetFramework.1.0.119\build\net46\x64\SQLite.Interop.dll">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </None>
   </ItemGroup>
   <ItemGroup>
     <WCFMetadata Include="Connected Services\" />
@@ -310,6 +307,20 @@
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
   <Import Project="packages\Microsoft.Web.WebView2.1.0.2903.40\build\Microsoft.Web.WebView2.targets" Condition="Exists('packages\Microsoft.Web.WebView2.1.0.2903.40\build\Microsoft.Web.WebView2.targets')" />
+  <PropertyGroup>
+    <SQLiteInteropNet46Dir Condition="Exists('$(MSBuildProjectDirectory)\packages\Stub.System.Data.SQLite.Core.NetFramework.1.0.119\build\net46')">$(MSBuildProjectDirectory)\packages\Stub.System.Data.SQLite.Core.NetFramework.1.0.119\build\net46</SQLiteInteropNet46Dir>
+    <SQLiteInteropNet46Dir Condition="'$(SQLiteInteropNet46Dir)' == '' And Exists('$(MSBuildProjectDirectory)\packages\Stub.System.Data.SQLite.Core.NetFramework.1.0.119.0\build\net46')">$(MSBuildProjectDirectory)\packages\Stub.System.Data.SQLite.Core.NetFramework.1.0.119.0\build\net46</SQLiteInteropNet46Dir>
+  </PropertyGroup>
+  <Target Name="CopySQLiteInteropNativeBinaries" AfterTargets="Build" Condition="'$(SQLiteInteropNet46Dir)' != ''">
+    <ItemGroup>
+      <SQLiteInteropX64 Include="$(SQLiteInteropNet46Dir)\x64\SQLite.Interop.dll" Condition="Exists('$(SQLiteInteropNet46Dir)\x64\SQLite.Interop.dll')" />
+      <SQLiteInteropX86 Include="$(SQLiteInteropNet46Dir)\x86\SQLite.Interop.dll" Condition="Exists('$(SQLiteInteropNet46Dir)\x86\SQLite.Interop.dll')" />
+    </ItemGroup>
+    <MakeDir Directories="$(TargetDir)x64;$(TargetDir)x86" />
+    <Copy SourceFiles="@(SQLiteInteropX64)" DestinationFolder="$(TargetDir)x64\" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(SQLiteInteropX86)" DestinationFolder="$(TargetDir)x86\" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(SQLiteInteropX64)" DestinationFolder="$(TargetDir)" SkipUnchangedFiles="true" />
+  </Target>
   <PropertyGroup>
     <PostBuildEvent Condition="'$(Configuration)' != 'ReleaseNoCom'">C:\WINDOWS\Microsoft.NET\Framework64\v4.0.30319\regasm.exe "$(TargetPath)" /codebase</PostBuildEvent>
   </PropertyGroup>

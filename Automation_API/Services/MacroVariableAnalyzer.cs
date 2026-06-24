@@ -170,6 +170,7 @@ namespace Automation_API.Services
             catch (Exception ex)
             {
                 result.Warnings.Add("SQLite variable scan failed: " + ex.Message);
+                AnalyzeRawFile(databasePath, result, "sqlite-raw-fallback");
             }
         }
 

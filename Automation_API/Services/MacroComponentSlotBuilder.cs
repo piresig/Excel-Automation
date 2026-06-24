@@ -11,6 +11,7 @@ namespace Automation_API.Services
     public class MacroComponentSlotBuilder
     {
         private static readonly Regex VariableRegex = new Regex("^%?(?<body>[^%]+)%?$", RegexOptions.Compiled);
+        private static readonly Regex ManufacturerPartRegex = new Regex("^%?(?<kind>MANUFPART|MANUFACTURER)(?<index>\\d*)%?$", RegexOptions.Compiled | RegexOptions.IgnoreCase);
         private static readonly Regex SlotRegex = new Regex("^(?<prefix>.*?)[_\\-]?(?<index>\\d+)$", RegexOptions.Compiled);
 
         public List<MacroComponentSlot> Build(IEnumerable<MacroVariableAssignment> variables)
@@ -64,7 +65,7 @@ namespace Automation_API.Services
 
             return drafts.Values
                 .Where(d => !string.IsNullOrWhiteSpace(d.ManufacturerVariableName) || !string.IsNullOrWhiteSpace(d.ReferenceVariableName))
-                .OrderBy(d => d.SlotIndex <= 0 ? int.MaxValue : d.SlotIndex)
+                .OrderBy(d => d.SlotIndex < 0 ? int.MaxValue : d.SlotIndex)
                 .ThenBy(d => d.SlotKey, StringComparer.OrdinalIgnoreCase)
                 .Select(ToSlot)
                 .ToList();
@@ -170,6 +171,33 @@ namespace Automation_API.Services
             }
 
             string body = RemoveDiacritics(match.Groups["body"].Value).ToUpperInvariant();
+            Match manufacturerPartMatch = ManufacturerPartRegex.Match(body);
+            if (manufacturerPartMatch.Success)
+            {
+                string indexText = manufacturerPartMatch.Groups["index"].Value;
+                int exactSlotIndex = 0;
+                string exactSlotKey = "base";
+                if (!string.IsNullOrWhiteSpace(indexText))
+                {
+                    int.TryParse(indexText, NumberStyles.Integer, CultureInfo.InvariantCulture, out exactSlotIndex);
+                    if (exactSlotIndex <= 0)
+                    {
+                        return ParsedVariable.Unknown;
+                    }
+
+                    exactSlotKey = exactSlotIndex.ToString(CultureInfo.InvariantCulture);
+                }
+
+                return new ParsedVariable
+                {
+                    Kind = string.Equals(manufacturerPartMatch.Groups["kind"].Value, "MANUFACTURER", StringComparison.OrdinalIgnoreCase)
+                        ? VariableKind.Manufacturer
+                        : VariableKind.Reference,
+                    SlotKey = exactSlotKey,
+                    SlotIndex = exactSlotIndex
+                };
+            }
+
             Match slotMatch = SlotRegex.Match(body);
             string prefix = slotMatch.Success ? slotMatch.Groups["prefix"].Value : body;
             string slotKey = slotMatch.Success ? slotMatch.Groups["index"].Value : "default";

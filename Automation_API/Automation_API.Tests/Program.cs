@@ -51,12 +51,22 @@ namespace Automation_API.Tests
             Run("sql bus placement exposes macro anchor diagnostics", SqlBusPlacementExposesMacroAnchorDiagnostics);
             Run("sql bus placement warns on incompatible ST spacing", SqlBusPlacementWarnsOnIncompatibleStSpacing);
             Run("sql bus insertion point warns when project R X is outside range", SqlBusInsertionPointWarnsWhenProjectRXIsOutsideRange);
+            Run("sql bus quantity one builds one instance", SqlBusQuantityOneBuildsOneInstance);
+            Run("sql bus quantity three builds three instances", SqlBusQuantityThreeBuildsThreeInstances);
+            Run("sql bus quantity applies manual offset directly", SqlBusQuantityAppliesManualOffsetDirectly);
+            Run("sql bus quantity warns when instance exceeds R range", SqlBusQuantityWarnsWhenInstanceExceedsRRange);
+            Run("sql bus quantity keeps macro geometry", SqlBusQuantityKeepsMacroGeometry);
             Run("sql bus anchor calibration detects vertical macro segments", SqlBusAnchorCalibrationDetectsVerticalMacroSegments);
             Run("sql bus anchor calibration chooses upper endpoint", SqlBusAnchorCalibrationChoosesUpperEndpoint);
             Run("sql bus anchor calibration calculates relative anchors", SqlBusAnchorCalibrationCalculatesRelativeAnchors);
             Run("sql bus anchor calibration compares hardcoded and measured", SqlBusAnchorCalibrationComparesHardcodedAndMeasured);
             Run("sql bus anchor calibration falls back to X order without phases", SqlBusAnchorCalibrationFallsBackToXOrderWithoutPhases);
             Run("sql bus anchor calibration does not update resolver", SqlBusAnchorCalibrationDoesNotUpdateResolver);
+            Run("manufacturer slots detect base and numeric indexes", ManufacturerSlotsDetectBaseAndNumericIndexes);
+            Run("manufacturer slots detect normalized names", ManufacturerSlotsDetectNormalizedNames);
+            Run("manufacturer slots keep incomplete reference", ManufacturerSlotsKeepIncompleteReference);
+            Run("manufacturer slots keep incomplete manufacturer", ManufacturerSlotsKeepIncompleteManufacturer);
+            Run("manufacturer slots ignore normal macro variables", ManufacturerSlotsIgnoreNormalMacroVariables);
 
             if (failures == 0)
             {
@@ -506,6 +516,9 @@ EOF");
             Near(0, result.DeltaT, "DeltaT");
             Equal(203, result.PositionX, "PositionX");
             Equal(270, result.PositionY, "PositionY");
+            Equal(1, result.QuantityPlan.Count, "QuantityPlan count");
+            Equal(203, result.QuantityPlan[0].RoundedPositionX, "QuantityPlan[0].X");
+            Equal(270, result.QuantityPlan[0].RoundedPositionY, "QuantityPlan[0].Y");
             Equal("HorizontalBusRInsertionPointRule", result.RuleName, "RuleName");
             Equal("R endpoint", result.InsertionPointRole, "InsertionPointRole");
             Equal(0, result.Warnings.Count, "Warnings");
@@ -555,6 +568,65 @@ EOF");
             audit.Phases.First(p => p.Phase == "R").MainHorizontalXMax = 369.96;
             SqlBusAlignmentResult result = SqlBusPlacementCalculator.Calculate(audit, PartidaDiretaGeometry(), 0, 0, 54, "Partida Direta");
             True(result.Warnings.Any(w => w.IndexOf("ProjectR.X is outside R bus horizontal range", StringComparison.OrdinalIgnoreCase) >= 0), "ProjectR.X outside range should warn");
+        }
+
+        private static void SqlBusQuantityOneBuildsOneInstance()
+        {
+            SqlBusAlignmentResult result = SqlBusPlacementCalculator.Calculate(RealSqlBusAudit(), PartidaDiretaGeometry(), 0, 0, 54, "Partida Direta", 1);
+            True(result.Success, "SQL placement should succeed");
+            Equal(1, result.Quantity, "Quantity");
+            Equal(1, result.QuantityPlan.Count, "QuantityPlan count");
+            Equal("HorizontalBusRInsertionPointRule", result.RuleName, "RuleName");
+            Equal(203, result.QuantityPlan[0].RoundedPositionX, "Instance 1 X");
+            Equal(270, result.QuantityPlan[0].RoundedPositionY, "Instance 1 Y");
+            True(result.QuantityPlanAllInsideRBusRange, "Quantity plan should fit");
+        }
+
+        private static void SqlBusQuantityThreeBuildsThreeInstances()
+        {
+            SqlBusAlignmentResult result = SqlBusPlacementCalculator.Calculate(RealSqlBusAudit(), PartidaDiretaGeometry(), 0, 0, 54, "Partida Direta", 3);
+            True(result.Success, "SQL placement should succeed");
+            Equal(3, result.Quantity, "Quantity");
+            Equal(3, result.QuantityPlan.Count, "QuantityPlan count");
+            Equal("HorizontalBusRInsertionPointRule", result.RuleName, "RuleName");
+            Near(25, result.QuantitySpacingX, "QuantitySpacingX");
+            Equal(203, result.PositionX, "PositionX");
+            Equal(270, result.PositionY, "PositionY");
+            Equal(203, result.QuantityPlan[0].RoundedPositionX, "Instance 1 X");
+            Equal(228, result.QuantityPlan[1].RoundedPositionX, "Instance 2 X");
+            Equal(253, result.QuantityPlan[2].RoundedPositionX, "Instance 3 X");
+            Equal(270, result.QuantityPlan[2].RoundedPositionY, "Instance 3 Y");
+            True(result.QuantityPlan.All(item => item.InsideRBusRange), "All quantity instances should fit R range");
+        }
+
+        private static void SqlBusQuantityAppliesManualOffsetDirectly()
+        {
+            SqlBusAlignmentResult result = SqlBusPlacementCalculator.Calculate(RealSqlBusAudit(), PartidaDiretaGeometry(), 5, -2, 54, "Partida Direta", 2);
+            True(result.Success, "SQL placement should succeed");
+            Near(207.945, result.FinalPositionX, "FinalPositionX");
+            Near(267.85, result.FinalPositionY, "FinalPositionY");
+            Equal(208, result.QuantityPlan[0].RoundedPositionX, "Instance 1 X");
+            Equal(268, result.QuantityPlan[0].RoundedPositionY, "Instance 1 Y");
+            Equal(233, result.QuantityPlan[1].RoundedPositionX, "Instance 2 X");
+        }
+
+        private static void SqlBusQuantityWarnsWhenInstanceExceedsRRange()
+        {
+            ProjectRstSqlBusAuditResult audit = RealSqlBusAudit();
+            audit.Phases.First(p => p.Phase == "R").MainHorizontalXMax = 210;
+            SqlBusAlignmentResult result = SqlBusPlacementCalculator.Calculate(audit, PartidaDiretaGeometry(), 0, 0, 54, "Partida Direta", 3);
+            True(result.Success, "SQL placement should still calculate");
+            True(!result.QuantityPlanAllInsideRBusRange, "Quantity plan should report out of range");
+            True(result.QuantityPlan.Any(item => !item.InsideRBusRange), "At least one instance should be outside R range");
+            True(result.Warnings.Any(w => w.IndexOf("quantity exceeds R bus horizontal range", StringComparison.OrdinalIgnoreCase) >= 0), "Out of range quantity should warn");
+        }
+
+        private static void SqlBusQuantityKeepsMacroGeometry()
+        {
+            SqlBusAlignmentResult result = SqlBusPlacementCalculator.Calculate(RealSqlBusAudit(), PartidaDiretaGeometry(), 0, 0, 54, "Partida Direta", 3);
+            Near(15, result.MacroWidth, "MacroWidth");
+            Near(195, result.MacroHeight, "MacroHeight");
+            True(!string.IsNullOrWhiteSpace(result.MacroGeometrySource), "MacroGeometrySource should be present");
         }
 
         private static void SqlBusAnchorCalibrationDetectsVerticalMacroSegments()
@@ -921,6 +993,84 @@ EOF");
                     IsKnown = true
                 }
             };
+        }
+
+        private static void ManufacturerSlotsDetectBaseAndNumericIndexes()
+        {
+            System.Collections.Generic.List<MacroComponentSlot> slots = new MacroComponentSlotBuilder().Build(new[]
+            {
+                Var("%MANUFPART%"),
+                Var("%MANUFACTURER%"),
+                Var("%MANUFPART2%"),
+                Var("%MANUFACTURER2%"),
+                Var("%MANUFPART14%"),
+                Var("%MANUFACTURER14%"),
+                Var("%MANUFPART999%"),
+                Var("%MANUFACTURER999%")
+            });
+
+            Equal(4, slots.Count, "slot count");
+            Equal(0, slots[0].SlotIndex, "base slot index");
+            Equal(2, slots[1].SlotIndex, "slot 2 index");
+            Equal(14, slots[2].SlotIndex, "slot 14 index");
+            Equal(999, slots[3].SlotIndex, "slot 999 index");
+            Equal("%MANUFPART2%", slots[1].ReferenceVariableName, "slot 2 reference");
+            Equal("%MANUFACTURER2%", slots[1].ManufacturerVariableName, "slot 2 manufacturer");
+        }
+
+        private static void ManufacturerSlotsKeepIncompleteReference()
+        {
+            System.Collections.Generic.List<MacroComponentSlot> slots = new MacroComponentSlotBuilder().Build(new[]
+            {
+                Var("%MANUFPART999%")
+            });
+
+            Equal(1, slots.Count, "slot count");
+            Equal(999, slots[0].SlotIndex, "slot index");
+            True(slots[0].HasReferenceVariable, "reference variable should be present");
+            True(!slots[0].HasManufacturerVariable, "manufacturer variable should be missing");
+        }
+
+        private static void ManufacturerSlotsDetectNormalizedNames()
+        {
+            System.Collections.Generic.List<MacroComponentSlot> slots = new MacroComponentSlotBuilder().Build(new[]
+            {
+                Var("MANUFPART14"),
+                Var("MANUFACTURER14")
+            });
+
+            Equal(1, slots.Count, "slot count");
+            Equal(14, slots[0].SlotIndex, "slot index");
+            Equal("MANUFPART14", slots[0].ReferenceVariableName, "reference variable");
+            Equal("MANUFACTURER14", slots[0].ManufacturerVariableName, "manufacturer variable");
+        }
+
+        private static void ManufacturerSlotsKeepIncompleteManufacturer()
+        {
+            System.Collections.Generic.List<MacroComponentSlot> slots = new MacroComponentSlotBuilder().Build(new[]
+            {
+                Var("%MANUFACTURER12%")
+            });
+
+            Equal(1, slots.Count, "slot count");
+            Equal(12, slots[0].SlotIndex, "slot index");
+            True(slots[0].HasManufacturerVariable, "manufacturer variable should be present");
+            True(!slots[0].HasReferenceVariable, "reference variable should be missing");
+        }
+
+        private static void ManufacturerSlotsIgnoreNormalMacroVariables()
+        {
+            System.Collections.Generic.List<MacroComponentSlot> slots = new MacroComponentSlotBuilder().Build(new[]
+            {
+                Var("%DESC_DISJ%")
+            });
+
+            Equal(0, slots.Count, "slot count");
+        }
+
+        private static MacroVariableAssignment Var(string name)
+        {
+            return new MacroVariableAssignment { Name = name, Value = string.Empty, Source = "test" };
         }
 
         private static void Run(string name, Action test)
